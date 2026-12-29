@@ -76,4 +76,12 @@ function Layout() {
     </footer>
   </div>
 }
-createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><AuthProvider><Layout /></AuthProvider></BrowserRouter></StrictMode>)
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <AuthProvider>
+        <Layout />
+      </AuthProvider>
+    </BrowserRouter>
+  </StrictMode>
+)
