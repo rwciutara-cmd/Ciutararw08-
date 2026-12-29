@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Setelah domain produksi ditetapkan, tambahkan:
+# Sitemap: https://DOMAIN-ANDA/sitemap.xml

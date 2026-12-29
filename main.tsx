@@ -1,0 +1,79 @@
+import { StrictMode, useEffect, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import './index.css'
+import { AuthProvider, useAuth } from './auth'
+import { Beranda, Halaman, Profil, Tentang, Tertib, Privasi, CatatanKhusus } from './pages'
+import { Akun } from './account'
+import { Admin, Owner } from './admin'
+import { ContactPublic } from './settings'
+import { ActivityPublic } from './activity'
+
+const MENU = [['/', 'Beranda'], ['/profil', 'Profil RW'], ['/kegiatan', 'Kegiatan'], ['/phbn', 'PHBN'], ['/phbi', 'PHBI'], ['/informasi', 'Informasi'], ['/kebersihan', 'Kebersihan'], ['/dkm', 'DKM'], ['/pemuda', 'Pemuda'], ['/pembangunan', 'Pembangunan'], ['/keuangan', 'Keuangan'], ['/dokumentasi', 'Dokumentasi'], ['/pelanggaran', 'Pelaporan'], ['/catatan-khusus', 'Catatan Khusus']]
+function Layout() {
+  const [open, setOpen] = useState(false)
+  const { uid } = useAuth()
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const labels: Record<string, string> = {
+      '/': 'Beranda', '/profil': 'Profil RW 08', '/kegiatan': 'Agenda Kegiatan',
+      '/phbn': 'PHBN', '/phbi': 'PHBI', '/informasi': 'Informasi Warga',
+      '/kebersihan': 'Kebersihan dan Kerja Bakti', '/dkm': 'DKM', '/pemuda': 'Pemuda',
+      '/pembangunan': 'Pembangunan', '/keuangan': 'Informasi Keuangan',
+      '/dokumentasi': 'Dokumentasi', '/pelanggaran': 'Pelaporan',
+      '/catatan-khusus': 'Catatan Khusus Warga', '/tentang': 'Tentang Website',
+      '/tata-tertib': 'Tata Tertib', '/privasi': 'Kebijakan Privasi',
+      '/akun': 'Akun Warga dan Login', '/admin': 'Dashboard Admin', '/owner': 'Dashboard Super Owner'
+    }
+    const label = labels[pathname] || 'Informasi Warga'
+    document.title = `${label} | WARGA RW 08 Kampung Ciutara`
+    const canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null
+    if (canonical) canonical.href = `${window.location.origin}${pathname}`
+    const description = document.querySelector('meta[name="description"]')
+    if (description) description.setAttribute('content',
+      `${label} WARGA RW 08 Kampung Ciutara, Desa Pondokkaso Landeuh, Kecamatan Parungkuda, Kabupaten Sukabumi.`)
+  }, [pathname])
+  return <div className="flex min-h-screen flex-col">
+    <header className="bg-navy text-white">
+      <div className="mx-auto flex max-w-5xl items-center justify-between p-3">
+        <Link to="/" className="flex items-center gap-2 font-bold"><img src="/logo.svg" alt="" className="h-9 w-9 rounded-lg ring-1 ring-white/30" />WARGA RW 08</Link>
+        <div className="flex gap-3"><Link to="/akun" className="font-semibold">{uid ? 'Akun' : 'Masuk'}</Link>
+          <button className="md:hidden" aria-expanded={open} onClick={() => setOpen(!open)}>☰ Menu</button></div>
+      </div>
+      <nav onClick={() => setOpen(false)} className={`${open ? 'grid' : 'hidden'} mx-auto max-w-5xl gap-1 px-3 pb-3 md:flex md:flex-wrap md:gap-4`}>
+        {MENU.map(([to, l]) => <NavLink key={to} to={to} className={({ isActive }) => isActive ? 'font-bold text-green-300' : ''}>{l}</NavLink>)}
+      </nav>
+    </header>
+    <main key={pathname} className="mx-auto w-full max-w-5xl flex-1 p-4">
+      <Routes>
+        <Route path="/" element={<Beranda />} />
+        <Route path="/profil" element={<Profil />} />
+        <Route path="/kegiatan" element={<><Halaman judul="Agenda Kegiatan" kind="agenda" /><div className="mt-8"><ActivityPublic /></div></>} />
+        <Route path="/phbn" element={<Halaman judul="Peringatan Hari Besar Nasional" sections={['phbn']} />} />
+        <Route path="/phbi" element={<Halaman judul="Peringatan Hari Besar Islam" sections={['phbi']} />} />
+        <Route path="/informasi" element={<Halaman judul="Informasi" sections={['umum', 'rt', 'bansos']} />} />
+        <Route path="/kebersihan" element={<Halaman judul="Kebersihan dan Kerja Bakti" sections={['kebersihan']} />} />
+        <Route path="/dkm" element={<Halaman judul="DKM" sections={['dkm', 'phbi']} />} />
+        <Route path="/pemuda" element={<Halaman judul="Pemuda" sections={['pemuda']} />} />
+        <Route path="/pembangunan" element={<Halaman judul="Pembangunan" sections={['pembangunan']} />} />
+        <Route path="/keuangan" element={<Halaman judul="Informasi Keuangan" sections={['keuangan']} />} />
+        <Route path="/dokumentasi" element={<Halaman judul="Dokumentasi" sections={['dokumentasi']} />} />
+        <Route path="/pelanggaran" element={<Halaman judul="Pelaporan Pelanggaran" sections={['pelanggaran']} />} />
+        <Route path="/akun" element={<Akun />} />
+        <Route path="/admin" element={<Admin />} />
+        <Route path="/owner" element={<Owner />} />
+        <Route path="/tentang" element={<Tentang />} />
+        <Route path="/tata-tertib" element={<Tertib />} />
+        <Route path="/privasi" element={<Privasi />} />
+        <Route path="/catatan-khusus" element={<CatatanKhusus />} />
+        <Route path="*" element={<p>Halaman tidak ditemukan.</p>} />
+      </Routes>
+    </main>
+    <footer className="bg-navy p-4 text-center text-sm text-white">
+      <p><Link to="/tentang">Tentang</Link> · <Link to="/tata-tertib">Tata Tertib</Link> · <Link to="/privasi">Privasi</Link> · <Link to="/catatan-khusus">Catatan Khusus</Link></p>
+      <p className="opacity-70">Kampung Ciutara, Desa Pondokkaso Landeuh, Kecamatan Parungkuda, Kabupaten Sukabumi</p>
+      <div className="mx-auto mt-3 max-w-xl text-left"><ContactPublic /></div>
+    </footer>
+  </div>
+}
+createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><AuthProvider><Layout /></AuthProvider></BrowserRouter></StrictMode>)
