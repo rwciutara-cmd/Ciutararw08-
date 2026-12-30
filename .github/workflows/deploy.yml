@@ -55,3 +55,22 @@ jobs:
       - name: Terbitkan website
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Verifikasi website dan aset yang terbit
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+          SITE_ORIGIN: https://rwciutara-cmd.github.io
+        run: |
+          set -euo pipefail
+          SITE_URL="${SITE_URL%/}/"
+          curl --fail --silent --show-error --retry 10 --retry-delay 5 --retry-all-errors --max-time 30 "$SITE_URL" -o /tmp/warga-pages.html
+          grep -q '<div id="root"></div>' /tmp/warga-pages.html
+          for asset in logo.svg og.jpg og.png; do
+            curl --fail --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors "$SITE_URL$asset" -o /dev/null
+          done
+          bundle_path="$(grep -oE 'src="/Ciutararw08-/assets/[^"]+\.js"' /tmp/warga-pages.html | head -n1 | cut -d '"' -f2)"
+          style_path="$(grep -oE 'href="/Ciutararw08-/assets/[^"]+\.css"' /tmp/warga-pages.html | head -n1 | cut -d '"' -f2)"
+          test -n "$bundle_path"
+          test -n "$style_path"
+          curl --fail --silent --show-error "$SITE_ORIGIN$bundle_path" -o /dev/null
+          curl --fail --silent --show-error "$SITE_ORIGIN$style_path" -o /dev/null
