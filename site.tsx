@@ -27,7 +27,7 @@ export function SiteEditor() {
   const { roles, uid } = useAuth()
   const allowed = roles.some(r => ['super_owner', 'admin_rw'].includes(r.role))
   const [slug, setSlug] = useState<string>(PAGES[0][0])
-  const [title, setTitle] = useState(PAGES[0][1])
+  const [title, setTitle] = useState<string>(PAGES[0][1])
   const [body, setBody] = useState('')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
