@@ -5,6 +5,7 @@ import { PostCard, usePosts } from './posts'
 import { SiteEditor } from './site'
 import { ServiceScheduleAdmin } from './service'
 import { OwnerSettings } from './settings'
+import { DataKK } from './data-kk'
 import { ActivityAdmin } from './activity'
 
 function useRows<T>(table: string, order: string, limit = 500) {
@@ -22,7 +23,13 @@ export function Admin() {
   if (loading) return <p>Memuat…</p>
   if (!roles.length) return <p className="card">Halaman ini khusus admin.</p>
   return <div className="grid gap-6"><h1>Dashboard admin</h1>
-    {rw && <><SiteEditor /><ServiceScheduleAdmin /></>}
+    {rw && (
+  <>
+    <SiteEditor />
+    <ServiceScheduleAdmin />
+    <DataKK />
+  </>
+)}
     {(rw || rtSaya) && <Warga bolehUbah={rw} />}
     {boleh.length > 0 && <Konten sections={boleh} rw={rw} rtSaya={rtSaya} uid={uid!} />}
     <ActivityAdmin />
