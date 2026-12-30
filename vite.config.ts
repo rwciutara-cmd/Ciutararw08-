@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => {
   const siteUrl = env.VITE_SITE_URL || GITHUB_PAGES_URL
 
   return {
-    base: env.VITE_BASE_PATH || '/',
+    base: env.VITE_BASE_PATH || '/Ciutararw08-/',
     plugins: [
       react(),
       tailwindcss(),
