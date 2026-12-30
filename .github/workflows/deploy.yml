@@ -35,6 +35,8 @@ jobs:
         env:
           VITE_BASE_PATH: /Ciutararw08-/
           VITE_SITE_URL: https://rwciutara-cmd.github.io/Ciutararw08-
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
 
       - name: Add client-side route fallback

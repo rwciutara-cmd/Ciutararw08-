@@ -18,6 +18,9 @@
 3. Isi Environment Variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SITE_URL` (alamat situs, tanpa garis miring di akhir), lalu Deploy.
 4. Supabase > Authentication > URL Configuration: isi Site URL dengan alamat situs, tambahkan `https://ALAMAT/akun` dan `https://ALAMAT/akun?reset=1` ke Redirect URLs.
 
+### GitHub Pages
+Workflow GitHub Pages mengatur base path dan URL situs secara otomatis. Agar login Supabase aktif, tambahkan Actions repository secrets `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` dengan nilai dari Supabase Project Settings > API. Gunakan hanya anon/publishable key; jangan pernah menambahkan `service_role` atau secret key.
+
 ## 4. Membuat akun Super Owner (sekali)
 Akun pemilik yang ditetapkan untuk website ini adalah **rwciutara@gmail.com**.
 
