@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { sb } from './lib'
+import { assetUrl, sb } from './lib'
 import { useAuth } from './auth'
 
 export type SiteSettings = {
@@ -17,7 +17,7 @@ const DEFAULTS: SiteSettings = {
   contact_name: 'Agis',
   contact_phone: '081563131128',
   maps_url: 'https://www.google.com/maps/search/?api=1&query=Kampung+Ciutara+RW+08+Pondokkaso+Landeuh+Parungkuda+Sukabumi',
-  banner_url: '/og.jpg',
+  banner_url: assetUrl('og.jpg'),
   home_title: 'WARGA RW 08',
   home_tagline: 'Satu Website untuk Seluruh Warga'
 }

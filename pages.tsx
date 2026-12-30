@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { sb, RTS } from './lib'
+import { assetUrl, sb, RTS } from './lib'
 import { useAuth } from './auth'
 import { PostList } from './posts'
 import { usePageContent } from './site'
@@ -14,7 +14,7 @@ export function Beranda() {
   useEffect(() => { sb?.rpc('public_stats').then(r => setStat(r.data)) }, [])
   return <div className="grid gap-6">
     <section className="relative overflow-hidden rounded-2xl">
-      <img src={branding.banner_url || '/og.jpg'} alt="Banner WARGA RW 08 Kampung Ciutara" className="h-72 w-full object-cover" />
+      <img src={assetUrl(branding.banner_url)} alt="Banner WARGA RW 08 Kampung Ciutara" className="h-72 w-full object-cover" />
       <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-navy/90 to-transparent p-5 text-white">
         <p className="text-3xl font-extrabold">{branding.home_title || 'WARGA RW 08'}</p>
         <p>{branding.home_tagline || 'Satu Website untuk Seluruh Warga'}</p>

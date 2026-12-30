@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import './index.css'
 import { AuthProvider, useAuth } from './auth'
+import { appUrl, assetUrl } from './lib'
 import { Beranda, Halaman, Profil, Tentang, Tertib, Privasi, CatatanKhusus } from './pages'
 import { Akun } from './account'
 import { Admin, Owner } from './admin'
@@ -28,7 +29,7 @@ function Layout() {
     const label = labels[pathname] || 'Informasi Warga'
     document.title = `${label} | WARGA RW 08 Kampung Ciutara`
     const canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null
-    if (canonical) canonical.href = `${window.location.origin}${pathname}`
+    if (canonical) canonical.href = `${window.location.origin}${appUrl(pathname)}`
     const description = document.querySelector('meta[name="description"]')
     if (description) description.setAttribute('content',
       `${label} WARGA RW 08 Kampung Ciutara, Desa Pondokkaso Landeuh, Kecamatan Parungkuda, Kabupaten Sukabumi.`)
@@ -36,7 +37,7 @@ function Layout() {
   return <div className="flex min-h-screen flex-col">
     <header className="bg-navy text-white">
       <div className="mx-auto flex max-w-5xl items-center justify-between p-3">
-        <Link to="/" className="flex items-center gap-2 font-bold"><img src="/logo.svg" alt="" className="h-9 w-9 rounded-lg ring-1 ring-white/30" />WARGA RW 08</Link>
+        <Link to="/" className="flex items-center gap-2 font-bold"><img src={assetUrl('logo.svg')} alt="" className="h-9 w-9 rounded-lg ring-1 ring-white/30" />WARGA RW 08</Link>
         <div className="flex gap-3"><Link to="/akun" className="font-semibold">{uid ? 'Akun' : 'Masuk'}</Link>
           <button className="md:hidden" aria-expanded={open} onClick={() => setOpen(!open)}>☰ Menu</button></div>
       </div>

@@ -1,6 +1,14 @@
 import { createClient } from '@supabase/supabase-js'
 const url = import.meta.env.VITE_SUPABASE_URL, key = import.meta.env.VITE_SUPABASE_ANON_KEY
 export const sb = url && key ? createClient(url, key) : null
+export const appUrl = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`
+export const assetUrl = (path: string | null | undefined) => {
+  const value = path || 'og.jpg'
+  if (/^(https?:)?\/\//i.test(value)) return value
+  const normalized = value.replace(/^\/+/, '')
+  const basePath = import.meta.env.BASE_URL.replace(/^\/+|\/+$/g, '')
+  return basePath && normalized.startsWith(`${basePath}/`) ? `/${normalized}` : appUrl(normalized)
+}
 export const RTS = [19, 20, 21, 22]
 export const ROLES: Record<string, string> = { super_owner: 'Super Owner', admin_rw: 'Admin RW', admin_rt: 'Admin RT', admin_dkm: 'Admin DKM', admin_pemuda: 'Admin Pemuda', admin_keuangan: 'Admin Keuangan', admin_dokumentasi: 'Admin Dokumentasi' }
 export const SECTIONS: Record<string, string> = { umum: 'Informasi RW', rt: 'Informasi RT', phbn: 'PHBN', phbi: 'PHBI', dkm: 'DKM', pemuda: 'Pemuda', kebersihan: 'Kebersihan', pembangunan: 'Pembangunan', bansos: 'Bantuan Sosial', keuangan: 'Keuangan', dokumentasi: 'Dokumentasi', pelanggaran: 'Pelaporan Pelanggaran' }

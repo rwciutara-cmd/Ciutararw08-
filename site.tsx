@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { sb } from './lib'
+import { assetUrl, sb } from './lib'
 import { useAuth } from './auth'
 
 export type PageContent = { slug: string; title: string; body: string }
@@ -31,14 +31,14 @@ export function SiteEditor() {
   const [body, setBody] = useState('')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
-  const [bannerUrl, setBannerUrl] = useState('/og.jpg')
+  const [bannerUrl, setBannerUrl] = useState(assetUrl('og.jpg'))
   const [homeTitle, setHomeTitle] = useState('WARGA RW 08')
   const [homeTagline, setHomeTagline] = useState('Satu Website untuk Seluruh Warga')
   const [uploadBusy, setUploadBusy] = useState(false)
   useEffect(() => {
     if (!sb || !allowed) return
     sb.from('site_settings').select('banner_url,home_title,home_tagline').eq('id', true).maybeSingle().then(r => {
-      if (r.data) { setBannerUrl(r.data.banner_url || '/og.jpg'); setHomeTitle(r.data.home_title || 'WARGA RW 08'); setHomeTagline(r.data.home_tagline || 'Satu Website untuk Seluruh Warga') }
+      if (r.data) { setBannerUrl(assetUrl(r.data.banner_url)); setHomeTitle(r.data.home_title || 'WARGA RW 08'); setHomeTagline(r.data.home_tagline || 'Satu Website untuk Seluruh Warga') }
     })
     sb.from('page_contents').select('slug,title,body').eq('slug', slug).maybeSingle().then(r => {
       if (r.data) { setTitle(r.data.title); setBody(r.data.body) }

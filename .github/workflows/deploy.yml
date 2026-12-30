@@ -32,7 +32,13 @@ jobs:
         run: npm ci
 
       - name: Build website
+        env:
+          VITE_BASE_PATH: /Ciutararw08-/
+          VITE_SITE_URL: https://rwciutara-cmd.github.io/Ciutararw08-
         run: npm run build
+
+      - name: Add client-side route fallback
+        run: cp dist/index.html dist/404.html
 
       - name: Upload hasil build
         uses: actions/upload-pages-artifact@v3

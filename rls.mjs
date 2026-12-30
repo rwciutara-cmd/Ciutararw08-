@@ -7,7 +7,7 @@ create table auth.users(id uuid primary key, email text, raw_user_meta_data json
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true),'')::uuid $$;
 grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;`)
-await db.exec(fs.readFileSync('supabase/migrations/001_tahap1.sql', 'utf8'))
+await db.exec(fs.readFileSync(new URL('./001_tahap1.sql', import.meta.url), 'utf8'))
 const id = n => `00000000-0000-0000-0000-00000000000${n}`
 const [owner, rw, rt19, warga20, baru, dkm] = [1,2,3,4,5,6].map(id)
 for (const u of [owner, rw, rt19, warga20, baru, dkm]) await db.query('insert into auth.users values ($1,$2,$3)', [u, u.slice(-1)+'@x.id', {full_name:'Uji'}])

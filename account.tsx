@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { sb, RTS, ROLES, STATUS } from './lib'
+import { appUrl, sb, RTS, ROLES, STATUS } from './lib'
 import { useAuth } from './auth'
 
 const OWNER_EMAIL = 'rwciutara@gmail.com'
@@ -31,7 +31,7 @@ export function Akun() {
       if (error) return setMsg(`Gagal memperbarui kata sandi: ${error.message}`)
       setResetPassword(''); setResetConfirm('')
       setMsg('Kata sandi berhasil diperbarui. Silakan masuk kembali sebagai Super Owner.')
-      window.history.replaceState({}, '', '/akun')
+      window.history.replaceState({}, '', appUrl('akun'))
     }}>
       <label className="grid gap-1 text-sm">Kata sandi baru
         <input className="inp" type="password" autoComplete="new-password" minLength={12} required value={resetPassword} onChange={e => setResetPassword(e.target.value)}/>
@@ -57,7 +57,7 @@ export function Akun() {
   async function resetOwnerPassword() {
     setBusy(true); setMsg('')
     const { error } = await sb!.auth.resetPasswordForEmail(OWNER_EMAIL, {
-      redirectTo: `${window.location.origin}/akun?reset=1`
+      redirectTo: `${window.location.origin}${appUrl('akun')}?reset=1`
     })
     setBusy(false)
     if (error) setMsg(`Permintaan reset gagal: ${error.message}`)
@@ -99,7 +99,7 @@ export function Akun() {
     if (!confirm('Hapus akun secara permanen? Tindakan ini tidak dapat dibatalkan.')) return
     const r = await sb!.rpc('delete_my_account')
     if (r.error) return setMsg(r.error.message)
-    await sb!.auth.signOut({ scope: 'local' }); location.href = '/'
+    await sb!.auth.signOut({ scope: 'local' }); location.href = appUrl('')
   }
   const isAdmin = roles.length > 0
   const isOwner = roles.some(r => r.role === 'super_owner')

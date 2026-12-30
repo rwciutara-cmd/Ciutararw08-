@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { sb, type Profile, type Role } from './lib'
+import { appUrl, sb, type Profile, type Role } from './lib'
 type Auth = { loading: boolean; uid: string | null; profile: Profile | null; roles: Role[]; error: string; reload: () => Promise<void>; login: () => void; logout: () => Promise<void> }
 const Ctx = createContext<Auth>(null!)
 export const useAuth = () => useContext(Ctx)
@@ -30,7 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
     return () => data.subscription.unsubscribe()
   }, [])
-  const login = () => { sb?.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/akun' } }) }
+  const login = () => { sb?.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + appUrl('akun') } }) }
   const logout = async () => { await sb?.rpc('log_auth_event', { p_event: 'LOGOUT' }); sessionStorage.removeItem('login-dicatat'); await sb?.auth.signOut() }
   return <Ctx.Provider value={{ loading, uid, profile, roles, error, reload: () => load(uid), login, logout }}>{children}</Ctx.Provider>
 }
