@@ -101,6 +101,23 @@ export function ActivityAdmin() {
     } catch (e) { setMessage('Gagal menyimpan kegiatan: '+(e instanceof Error ? e.message : String(e))) }
     finally { setBusy(false) }
   }
+  async function deleteActivity(a: Activity) {
+    if (!sb || !(role('super_owner') || role('admin_rw'))) return
+    if (!confirm(`Hapus kegiatan "${a.title}" beserta data terkait? Tindakan ini tidak dapat dibatalkan.`)) return
+    setBusy(true)
+    try {
+      const r = await sb.from('activities').delete().eq('id', a.id)
+      if (r.error) { setMessage('Gagal menghapus kegiatan: ' + r.error.message); return }
+      setMessage('Kegiatan berhasil dihapus.')
+      setEditing(null)
+      if (selected === a.id) { setSelected(''); setTransactions([]); setPhotos([]) }
+      await load()
+    } catch (e) {
+      setMessage('Gagal menghapus kegiatan: ' + (e instanceof Error ? e.message : String(e)))
+    } finally {
+      setBusy(false)
+    }
+  }
   async function saveTransaction(e:FormEvent<HTMLFormElement>) {
     e.preventDefault(); if (!sb || !uid || !selected) return
     const form = e.currentTarget
@@ -231,7 +248,7 @@ function printReport() {
       <label>Keterangan foto (opsional)<input className="inp" name="photo_caption" placeholder="Contoh: Warga mengikuti kegiatan bersama" /></label>
       <label>Naskah / keterangan kegiatan<textarea className="inp" name="description" rows={4} defaultValue={editing?.description??''} placeholder="Tuliskan cerita atau informasi kegiatan di sini..." /></label>
       <label>Status<select className="inp" name="status" defaultValue={editing?.status??'published'}><option value="draft">Draft (belum tampil ke publik)</option><option value="published">Publikasikan</option><option value="completed">Selesai</option></select></label>
-      <div className="flex flex-wrap gap-2"><button className="btn" disabled={busy}>{editing?'Simpan perubahan':'Simpan kegiatan'}</button>{editing&&<button type="button" className="btn-alt" onClick={()=>setEditing(null)}>Batal</button>}</div>
+      <div className="grid gap-2"><div className="flex flex-wrap gap-2"><button className="btn" disabled={busy}>{busy?'Memproses…':editing?'Simpan perubahan':'Simpan & publikasikan kegiatan'}</button>{editing&&<button type="button" className="btn-alt" onClick={()=>setEditing(null)}>Batal</button>}</div>{editing&&(role('super_owner')||role('admin_rw'))&&<button type="button" className="btn-alt border border-red-300 text-red-700" disabled={busy} onClick={()=>deleteActivity(editing)}>Hapus Kegiatan</button>}</div>
     </form>}
     <div className="card grid gap-2"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">Daftar kegiatan</h3><select className="inp max-w-48" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Semua status</option><option value="draft">Draft</option><option value="published">Dipublikasikan</option><option value="completed">Selesai</option></select></div>
         {loadingActivities && <p className="text-sm text-slate-500">Memuat daftar kegiatan…</p>}
