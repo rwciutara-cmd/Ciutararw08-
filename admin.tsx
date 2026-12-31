@@ -114,7 +114,7 @@ function Konten({ sections, rw, rtSaya, uid }: { sections: string[]; rw: boolean
       <label>Isi<textarea className="inp" name="isi" rows={4} maxLength={5000} defaultValue={edit?.body} /></label>
       <label>Waktu (wajib untuk agenda)<input className="inp" type="datetime-local" name="waktu" required={edit?.kind === 'agenda'} defaultValue={edit?.event_at ? lokal(edit.event_at) : ''} /></label>
       <label>Lokasi<input className="inp" name="lokasi" defaultValue={edit?.location ?? ''} /></label>
-      <label className="flex gap-2"><input type="checkbox" name="publik" defaultChecked={edit?.is_public} />Tampilkan ke publik (tanpa login)</label>
+      <label className="flex gap-2"><input type="checkbox" name="publik" defaultChecked={edit ? edit.is_public : true} />Tampilkan ke publik (tanpa login)</label>
       <div className="flex gap-2"><button className="btn">{edit ? 'Simpan perubahan' : 'Terbitkan'}</button>
         {edit && <button type="button" className="btn-alt" onClick={() => setEdit(null)}>Batal</button>}</div>
       {msg && <p role="status">{msg}</p>}
