@@ -40,13 +40,12 @@ export function ContactPublic() {
     { label: 'Lokasi', href: settings.maps_url, icon: '⌖' },
     { label: 'Email', href: 'mailto:rwciutara@gmail.com', icon: '@' }
   ]
-  return <section className="mx-auto grid w-full max-w-sm gap-1.5 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm">
-    <h2 className="text-sm font-semibold">Kontak Pengurus RW 08</h2>
-    <p className="text-xs text-slate-600">{settings.contact_name} · {settings.contact_phone}</p>
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
-      {links.map(link => <a key={link.label} href={link.href} target={link.label === 'Email' ? undefined : '_blank'} rel="noreferrer" aria-label={link.label} title={link.label} className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-green-700">
-        <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-xs font-bold">{link.icon}</span>
-        {link.label}
+  return <section className="mx-auto flex w-full max-w-xl flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center">
+    <h2 className="text-sm font-semibold text-white">Layanan Informasi Lanjut</h2>
+    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+      {links.map(link => <a key={link.label} href={link.href} target={link.label === 'Email' ? undefined : '_blank'} rel="noreferrer" aria-label={link.label} title={link.label} className="inline-flex items-center gap-1 text-xs font-medium text-white/90 hover:text-green-300">
+        <span aria-hidden="true" className="text-sm">{link.icon}</span>
+        {link.label === 'Email' ? 'Hubungi Email' : link.label}
       </a>)}
     </div>
   </section>
