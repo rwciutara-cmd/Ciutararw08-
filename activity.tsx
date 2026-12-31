@@ -141,6 +141,7 @@ async function removePhoto(p:Photo) {
     if (path) await sb.storage.from('site-media').remove([decodeURIComponent(path)])
     const r=await sb.from('activity_photos').delete().eq('id',p.id)
     setMessage(r.error?.message??'Foto dihapus.'); await loadDetails(selected)
+}
 async function removeTx(id:string) {
   if (!sb || !confirm('Hapus transaksi ini?')) return
   const r = await sb.from('activity_transactions').delete().eq('id',id)
