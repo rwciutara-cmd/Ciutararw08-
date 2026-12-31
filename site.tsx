@@ -112,7 +112,7 @@ export function SiteEditor() {
   async function hapusHalaman() {
     if (!sb) return
     const namaHalaman = PAGES.find(p => p[0] === slug)?.[1] ?? slug
-    if (!window.confirm(`Hapus perubahan khusus pada halaman "${namaHalaman}" dan kembalikan ke tampilan bawaan?`)) return
+    if (!window.confirm(`Hapus isi khusus pada halaman "${namaHalaman}" dan kembalikan ke tampilan bawaan?`)) return
     setBusy(true); setMsg('')
     const r = await sb.from('page_contents').delete().eq('slug', slug).select('slug').maybeSingle()
     setBusy(false)
@@ -145,7 +145,7 @@ export function SiteEditor() {
       <label className="grid gap-1 text-sm">Judul<input className="inp" value={title} onChange={e => setTitle(e.target.value)} required maxLength={150}/></label>
       <label className="grid gap-1 text-sm">Isi / keterangan<textarea className="inp" rows={8} value={body} onChange={e => setBody(e.target.value)} maxLength={12000}/></label>
       <button className="btn" disabled={busy}>{busy ? 'Memproses…' : 'Simpan Isi Halaman'}</button>
-      <button type="button" className="btn-alt border border-red-300 text-red-700" disabled={busy} onClick={hapusHalaman}>Hapus Perubahan Halaman</button>
+      <button type="button" className="btn-alt border border-red-300 text-red-700" disabled={busy} onClick={hapusHalaman}>Hapus Isi Halaman</button>
     </form>
     {msg && <p role="status" className="text-sm">{msg}</p>}
   </section>
