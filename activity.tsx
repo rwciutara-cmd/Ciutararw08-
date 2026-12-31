@@ -132,10 +132,9 @@ export function ActivityAdmin() {
   )
 
   await loadDetails(selected)
-  if (berhasil > 0) form.reset()
+if (berhasil > 0) form.reset()
 }
-  }
-  async function removePhoto(p:Photo) {
+async function removePhoto(p:Photo) {
     if (!sb || !confirm('Hapus foto dokumentasi ini?')) return
     const marker='/storage/v1/object/public/site-media/'
     const path=p.image_url.split(marker)[1]
