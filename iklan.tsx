@@ -16,11 +16,27 @@ export function Iklan() {
 
   async function muat() {
     if (!sb) { setLoading(false); return }
-    const r = await sb.from('umkm_usaha').select('*').eq('status', 'approved').order('created_at', { ascending: false })
+    const r = await sb.from('umkm_usaha').select('*').order('created_at', { ascending: false })
     setRows((r.data ?? []) as Usaha[])
     setLoading(false)
   }
   useEffect(() => { void muat() }, [])
+
+  async function hapusPostingan(u: Usaha) {
+    if (!sb || !confirm(`Hapus postingan usaha "${u.nama_usaha}"? Postingan ini akan dihapus untuk semua pengunjung.`)) return
+    const r = await sb.from('umkm_usaha').delete().eq('id', u.id)
+    if (r.error) { setPesan('Postingan belum berhasil dihapus: ' + r.error.message); return }
+    if (u.foto_url) {
+      const marker = '/storage/v1/object/public/umkm-media/'
+      const pos = u.foto_url.indexOf(marker)
+      if (pos >= 0) {
+        const path = decodeURIComponent(u.foto_url.slice(pos + marker.length))
+        const removed = await sb.storage.from('umkm-media').remove([path])
+        setPesan(removed.error ? 'Postingan sudah dihapus, tetapi file fotonya perlu diperiksa.' : 'Postingan dan fotonya berhasil dihapus.')
+      } else setPesan('Postingan berhasil dihapus.')
+    } else setPesan('Postingan berhasil dihapus.')
+    setRows(current => current.filter(row => row.id !== u.id))
+  }
 
   async function daftar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -43,12 +59,12 @@ export function Iklan() {
       alamat: String(f.get('alamat') || '').trim() || null,
       deskripsi: String(f.get('deskripsi')).trim(),
       foto_url,
-      status: 'pending'
+      status: 'approved'
     })
     setSending(false)
     if (error) return setPesan('Kiriman belum berhasil: ' + error.message)
     form.reset(); setFoto(null)
-    setPesan('Terima kasih! Kiriman usaha berhasil diterima dan akan tampil setelah diperiksa pengurus.')
+    setPesan('Terima kasih! Usaha berhasil diposting dan langsung tampil di halaman UMKM.')
   }
 
   return <section className="mx-auto grid max-w-4xl gap-5">
@@ -83,7 +99,7 @@ export function Iklan() {
       {foto && <p className="text-xs text-slate-600">Foto dipilih: {foto.name}</p>}
       <button className="btn" disabled={sending}>{sending ? 'Mengirim...' : 'Kirim usaha saya'}</button>
       {pesan && <p role="status" className="text-sm">{pesan}</p>}
-      <p className="text-xs text-slate-500">Kiriman diperiksa pengurus terlebih dahulu agar halaman tetap aman dan nyaman. Setelah disetujui, usaha akan tampil di halaman UMKM ini saja.</p>
+      <p className="text-xs text-slate-500">Postingan langsung tampil di halaman UMKM. Warga maupun Admin RW dapat menghapus postingan yang tidak sesuai.</p>
     </form>
 
     <section className="grid gap-3">
