@@ -13,6 +13,7 @@ export function Iklan() {
   const [sending, setSending] = useState(false)
   const [pesan, setPesan] = useState('')
   const [foto, setFoto] = useState<File | null>(null)
+  const [fotoBesar, setFotoBesar] = useState<{url:string; nama:string} | null>(null)
 
   async function muat() {
     if (!sb) { setLoading(false); return }
@@ -107,15 +108,23 @@ export function Iklan() {
       {loading && <p className="text-sm text-slate-500">Memuat usaha warga...</p>}
       {!loading && !rows.length && <p className="card text-sm text-slate-500">Belum ada usaha yang ditampilkan. Jadilah warga pertama yang memperkenalkan usahanya!</p>}
       {rows.map(u => <article key={u.id} className="card grid gap-3 sm:grid-cols-[220px_1fr]">
-        {u.foto_url ? <img src={u.foto_url} alt={u.nama_usaha} className="w-full rounded-xl object-cover sm:max-h-64" /> : <div className="flex min-h-36 items-center justify-center rounded-xl bg-slate-100 text-4xl">🛍️</div>}
+        {u.foto_url ? <button type="button" className="block w-full text-left" onClick={() => setFotoBesar({url:u.foto_url!, nama:u.nama_usaha})} aria-label={`Perbesar foto ${u.nama_usaha}`}>
+          <img src={u.foto_url} alt={u.nama_usaha} className="w-full cursor-zoom-in rounded-xl object-cover sm:max-h-64" />
+          <span className="mt-1 block text-xs text-slate-500">Ketuk foto untuk memperbesar</span>
+        </button> : <div className="flex min-h-36 items-center justify-center rounded-xl bg-slate-100 text-4xl">🛍️</div>}
         <div className="min-w-0">
           <h3 className="text-lg font-bold">{u.nama_usaha}</h3>
           {u.nama_pemilik && <p className="text-xs text-slate-500">Pemilik: {u.nama_pemilik}</p>}
           {u.alamat && <p className="mt-1 text-xs text-slate-500">{u.alamat}</p>}
           <p className="mt-3 whitespace-pre-line text-sm">{u.deskripsi}</p>
           {u.whatsapp && <a className="btn-alt mt-3 inline-flex" href={`https://wa.me/${u.whatsapp.replace(/\D/g, '').replace(/^0/, '62')}`} target="_blank" rel="noreferrer">Hubungi penjual via WhatsApp</a>}
+          <button type="button" className="btn-alt mt-3 inline-flex border border-red-300 text-red-700" onClick={() => void hapusPostingan(u)}>Hapus postingan</button>
         </div>
       </article>)}
+      {fotoBesar && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-3" role="dialog" aria-modal="true" aria-label={`Foto ${fotoBesar.nama}`} onClick={() => setFotoBesar(null)}>
+        <button type="button" className="absolute right-4 top-4 rounded-full bg-white px-4 py-2 font-bold text-slate-900" onClick={() => setFotoBesar(null)}>Tutup ✕</button>
+        <img src={fotoBesar.url} alt={fotoBesar.nama} className="max-h-[88vh] max-w-full object-contain" onClick={e => e.stopPropagation()} />
+      </div>}
     </section>
   </section>
 }
