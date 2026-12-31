@@ -97,7 +97,7 @@ export function Iklan() {
           {u.nama_pemilik && <p className="text-xs text-slate-500">Pemilik: {u.nama_pemilik}</p>}
           {u.alamat && <p className="mt-1 text-xs text-slate-500">{u.alamat}</p>}
           <p className="mt-3 whitespace-pre-line text-sm">{u.deskripsi}</p>
-          {u.whatsapp && <a className="btn-alt mt-3 inline-flex" href={`https://wa.me/${u.whatsapp.replace(/\\D/g, '').replace(/^0/, '62')}`} target="_blank" rel="noreferrer">Hubungi penjual via WhatsApp</a>}
+          {u.whatsapp && <a className="btn-alt mt-3 inline-flex" href={`https://wa.me/${u.whatsapp.replace(/\D/g, '').replace(/^0/, '62')}`} target="_blank" rel="noreferrer">Hubungi penjual via WhatsApp</a>}
         </div>
       </article>)}
     </section>
