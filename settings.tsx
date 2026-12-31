@@ -55,7 +55,7 @@ export function OwnerSettings() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [passwordMsg, setPasswordMsg] = useState('')
   const [passwordBusy, setPasswordBusy] = useState(false)
-  const allowed = roles.some(r => r.role === 'super_owner')
+  const allowed = roles.some(r => r.role === 'super_owner' || r.role === 'admin_rw')
 
   useEffect(() => {
     if (!sb || !allowed) return
