@@ -92,13 +92,13 @@ export function ActivityAdmin() {
   const gagal: string[] = []
 
   for (const file of files) {
-    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 10*1024*1024) {
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 8*1024*1024.) {
       gagal.push(`${file.name}: format atau ukuran tidak sesuai.`)
       continue
     }
 
     const path = `${selected}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`
-    const up = await sb.storage.from('activity-media').upload(path,file,{
+    const up = await sb.storage.from('site-media').upload(path,file,{
       upsert:false,
       contentType:file.type
     })
@@ -108,7 +108,7 @@ export function ActivityAdmin() {
       continue
     }
 
-    const url = sb.storage.from('activity-media').getPublicUrl(path).data.publicUrl
+    const url = sb.storage.from('site-media').getPublicUrl(path).data.publicUrl
     const ins = await sb.from('activity_photos').insert({
       activity_id:selected,
       image_url:url,
@@ -137,9 +137,9 @@ export function ActivityAdmin() {
   }
   async function removePhoto(p:Photo) {
     if (!sb || !confirm('Hapus foto dokumentasi ini?')) return
-    const marker='/storage/v1/object/public/activity-media/'
+    const marker='/storage/v1/object/public/site-media/'
     const path=p.image_url.split(marker)[1]
-    if (path) await sb.storage.from('activity-media').remove([decodeURIComponent(path)])
+    if (path) await sb.storage.from('site-media').remove([decodeURIComponent(path)])
     const r=await sb.from('activity_photos').delete().eq('id',p.id)
     setMessage(r.error?.message??'Foto dihapus.'); await loadDetails(selected)
   }
