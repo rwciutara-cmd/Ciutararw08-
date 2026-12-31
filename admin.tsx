@@ -44,6 +44,7 @@ export function Admin() {
   return <div className="grid gap-6"><h1>Dashboard admin</h1>
     {rw && (
   <>
+    <OwnerSettings />
     <SiteEditor />
     <ServiceScheduleAdmin />
     <DataKK />
@@ -160,7 +161,6 @@ function OwnerIsi() {
   }
   const max = Math.max(1, ...(s?.grafik.map(g => g.jumlah) ?? []))
   return <div className="grid gap-6"><h1>Dashboard Super Owner</h1>
-    <OwnerSettings />
     {msg && <p role="status" className="card">{msg}</p>}
     {[users, peran, logs].some(x => x.error) && <p role="alert" className="card">Gagal memuat data dashboard: {[users.error, peran.error, logs.error].filter(Boolean).join(' · ')}</p>}
     {s && <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{[['Total pengguna', s.pengguna], ['Warga disetujui', s.warga], ['Menunggu', s.menunggu], ['Admin', s.admin], ['Login 30 hari', s.aktif_30_hari], ['Konten', s.konten], ['Ukuran database', s.ukuran_db]].map(([l, v]) =>
