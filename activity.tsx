@@ -73,6 +73,7 @@ export function ActivityAdmin() {
     e.preventDefault(); if (!sb || !uid) return
     const form = e.currentTarget
     const f = new FormData(form)
+    const files = f.getAll('activity_photos').filter(x => x instanceof File && x.size > 0) as File[]
     const row = { title:String(f.get('title')), category:String(f.get('category')), organizer:String(f.get('organizer')||'')||null,
       rt:String(f.get('rt')||'')||null, event_date:String(f.get('event_date')), location:String(f.get('location')||'')||null,
       description:String(f.get('description')||''), status:String(f.get('status')), ...(editing?{}:{created_by:uid}) }
@@ -83,13 +84,22 @@ export function ActivityAdmin() {
         : await sb.from('activities').insert(row).select('id,status').maybeSingle()
       if (r.error) { setMessage('Gagal menyimpan kegiatan: '+r.error.message); return }
       if (!r.data) { setMessage('Perubahan tidak tersimpan: database tidak mengembalikan kegiatan yang diperbarui. Periksa akun dan hak akses Admin RW, lalu coba lagi.'); return }
-      setMessage(`Kegiatan berhasil disimpan dengan status: ${r.data.status==='published'?'Dipublikasikan':r.data.status==='completed'?'Selesai':'Draft'}.`)
-      setEditing(null); form.reset(); await load()
-    } catch (e) {
-      setMessage(`Gagal menyimpan kegiatan: ${e instanceof Error ? e.message : String(e)}`)
-    } finally {
-      setBusy(false)
-    }
+      let uploaded = 0
+      const failures: string[] = []
+      for (const file of files) {
+        if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 10*1024*1024) { failures.push(file.name+': format atau ukuran tidak sesuai.'); continue }
+        const path = String(r.data.id)+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_')
+        const up = await sb.storage.from(PHOTO_BUCKET).upload(path,file,{upsert:false,contentType:file.type})
+        if (up.error) { failures.push(file.name+': '+up.error.message); continue }
+        const url = sb.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl
+        const ins = await sb.from('activity_photos').insert({activity_id:r.data.id,image_url:url,caption:String(f.get('photo_caption')||''),uploaded_by:uid})
+        if (ins.error) { failures.push(file.name+': '+ins.error.message); continue }
+        uploaded++
+      }
+      setMessage(failures.length ? 'Kegiatan tersimpan. Foto berhasil: '+uploaded+'. Foto gagal: '+failures.join(' | ') : 'Kegiatan berhasil disimpan. '+(uploaded ? uploaded+' foto ikut diunggah.' : 'Tidak ada foto baru.'))
+      setEditing(null); form.reset(); await load(); await loadDetails(r.data.id); setSelected(r.data.id)
+    } catch (e) { setMessage('Gagal menyimpan kegiatan: '+(e instanceof Error ? e.message : String(e))) }
+    finally { setBusy(false) }
   }
   async function saveTransaction(e:FormEvent<HTMLFormElement>) {
     e.preventDefault(); if (!sb || !uid || !selected) return
@@ -217,7 +227,9 @@ function printReport() {
       <label>RT (opsional)<select className="inp" name="rt" defaultValue={editing?.rt??''}><option value="">Lingkup RW / umum</option>{[19,20,21,22].map(x=><option key={x} value={x}>RT {x}</option>)}</select></label>
       <label>Tanggal kegiatan<input className="inp" type="date" name="event_date" required defaultValue={editing?.event_date??today()} /></label>
       <label>Lokasi<input className="inp" name="location" defaultValue={editing?.location??''} /></label>
-      <label>Keterangan<textarea className="inp" name="description" rows={3} defaultValue={editing?.description??''} /></label>
+      <label>Foto kegiatan (JPG, PNG, WebP; maksimal 10 MB per foto)<input className="inp" type="file" name="activity_photos" accept="image/jpeg,image/png,image/webp" multiple /></label>
+      <label>Keterangan foto (opsional)<input className="inp" name="photo_caption" placeholder="Contoh: Warga mengikuti kegiatan bersama" /></label>
+      <label>Naskah / keterangan kegiatan<textarea className="inp" name="description" rows={4} defaultValue={editing?.description??''} placeholder="Tuliskan cerita atau informasi kegiatan di sini..." /></label>
       <label>Status<select className="inp" name="status" defaultValue={editing?.status??'published'}><option value="draft">Draft (belum tampil ke publik)</option><option value="published">Publikasikan</option><option value="completed">Selesai</option></select></label>
       <div className="flex flex-wrap gap-2"><button className="btn" disabled={busy}>{editing?'Simpan perubahan':'Simpan kegiatan'}</button>{editing&&<button type="button" className="btn-alt" onClick={()=>setEditing(null)}>Batal</button>}</div>
     </form>}
