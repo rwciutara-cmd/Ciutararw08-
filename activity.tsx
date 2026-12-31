@@ -141,8 +141,13 @@ async function removePhoto(p:Photo) {
     if (path) await sb.storage.from('site-media').remove([decodeURIComponent(path)])
     const r=await sb.from('activity_photos').delete().eq('id',p.id)
     setMessage(r.error?.message??'Foto dihapus.'); await loadDetails(selected)
-  }
-  function printReport() {
+async function removeTx(id:string) {
+  if (!sb || !confirm('Hapus transaksi ini?')) return
+  const r = await sb.from('activity_transactions').delete().eq('id',id)
+  setMessage(r.error?.message ?? 'Transaksi dihapus.')
+  await loadDetails(selected)
+}
+function printReport() {
     const a=activities.find(x=>x.id===selected); if(!a) return
     const w=window.open('','_blank','width=900,height=700')
     if(!w) { setMessage('Izinkan pop-up untuk mencetak laporan.'); return }
