@@ -243,7 +243,6 @@ function printReport() {
 export function ActivityPublic({ limit = 100, heading = true }: { limit?: number; heading?: boolean }) {
   const [rows,setRows]=useState<Activity[]>([])
   const [pics,setPics]=useState<Record<string,Photo[]>>({})
-  const [totals,setTotals]=useState<Record<string,{income:number;expense:number}>>({})
   const [err,setErr]=useState('')
   useEffect(()=>{
     let active = true
@@ -256,32 +255,52 @@ export function ActivityPublic({ limit = 100, heading = true }: { limit?: number
       setRows(activities)
       if(!activities.length)return
       const ids=activities.map(x=>x.id)
-      const [p,t]=await Promise.all([
-        sb.from('activity_photos').select('*').in('activity_id',ids).order('created_at',{ascending:false}),
-        sb.from('activity_transactions').select('activity_id,direction,amount').in('activity_id',ids)
-      ])
+      const p=await sb.from('activity_photos').select('*').in('activity_id',ids).order('created_at',{ascending:false})
       if(!active)return
-      const errors=[p.error&&`foto: ${p.error.message}`,t.error&&`keuangan: ${t.error.message}`].filter(Boolean)
-      setErr(errors.length?`Gagal memuat ${errors.join(' · ')}`:'')
+      setErr(p.error?`Gagal memuat foto: ${p.error.message}`:'')
       if(!p.error){
         const grouped:Record<string,Photo[]>={}
         ;((p.data??[]) as Photo[]).forEach(x=>{(grouped[x.activity_id]??=[]).push(x)})
         setPics(grouped)
       }
-      if(!t.error){
-        const sums:Record<string,{income:number;expense:number}>={}
-        ;(t.data??[]).forEach(x=>{
-          const v=sums[x.activity_id]??{income:0,expense:0}
-          v[x.direction==='income'?'income':'expense']+=Number(x.amount)
-          sums[x.activity_id]=v
-        })
-        setTotals(sums)
-      }
     })().catch(e=>{if(active)setErr(e instanceof Error?e.message:String(e))})
     return ()=>{active=false}
   },[limit])
   return <section className="grid gap-3">{heading&&<div><h1>Arsip Kegiatan RW 08</h1><p className="text-sm text-slate-600">Dokumentasi kegiatan warga Kampung Ciutara.</p></div>}{err&&<p role="alert">{err}</p>}
-    {rows.map(a=><article className="card grid gap-2" key={a.id}><p className="text-xs font-semibold text-daun">{a.category} · {a.event_date}{a.rt?` · RT ${a.rt}`:''}</p><h2>{a.title}</h2><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(pics[a.id]??[]).map(p=><a key={p.id} href={p.image_url} target="_blank" rel="noreferrer"><img src={p.image_url} alt={p.caption??a.title} className="h-32 w-full rounded-lg object-cover"/><small>{p.caption}</small></a>)}</div><p className="text-sm">{a.description}</p>{a.location&&<p className="text-sm">Lokasi: {a.location}</p>}<div className="grid grid-cols-3 gap-2 text-xs"><div className="rounded bg-green-50 p-2">Pemasukan<br/><b>{money(totals[a.id]?.income??0)}</b></div><div className="rounded bg-red-50 p-2">Pengeluaran<br/><b>{money(totals[a.id]?.expense??0)}</b></div><div className="rounded bg-slate-100 p-2">Saldo<br/><b>{money((totals[a.id]?.income??0)-(totals[a.id]?.expense??0))}</b></div></div></article>)}
+    {rows.map(a=><article className="card grid gap-2" key={a.id}><p className="text-xs font-semibold text-daun">{a.category} · {a.event_date}{a.rt?` · RT ${a.rt}`:''}</p><h2>{a.title}</h2><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(pics[a.id]??[]).map(p=><a key={p.id} href={p.image_url} target="_blank" rel="noreferrer"><img src={p.image_url} alt={p.caption??a.title} className="h-32 w-full rounded-lg object-cover"/><small>{p.caption}</small></a>)}</div><p className="text-sm">{a.description}</p>{a.location&&<p className="text-sm">Lokasi: {a.location}</p>}</article>)}
     {!rows.length&&!err&&<p className="card">Belum ada kegiatan yang dipublikasikan.</p>}
   </section>
+}
+
+
+export function ActivityFinancePublic() {
+  const [rows,setRows]=useState<Activity[]>([])
+  const [totals,setTotals]=useState<Record<string,{income:number;expense:number}>>({})
+  const [err,setErr]=useState('')
+  useEffect(()=>{
+    let active=true
+    if(!sb){setErr('Supabase belum dikonfigurasi.');return}
+    void (async()=>{
+      const r=await sb.from('activities').select('id,title,event_date,status').in('status',['published','completed']).order('event_date',{ascending:false}).limit(300)
+      if(r.error){if(active)setErr(`Gagal memuat laporan: ${r.error.message}`);return}
+      const activities=(r.data??[]) as Activity[]
+      if(!active)return
+      setRows(activities)
+      if(!activities.length)return
+      const t=await sb.from('activity_transactions').select('activity_id,direction,amount').in('activity_id',activities.map(x=>x.id))
+      if(!active)return
+      if(t.error){setErr(`Gagal memuat transaksi: ${t.error.message}`);return}
+      const sums:Record<string,{income:number;expense:number}>={}
+      ;(t.data??[]).forEach(x=>{
+        const v=sums[x.activity_id]??{income:0,expense:0}
+        v[x.direction==='income'?'income':'expense']+=Number(x.amount)
+        sums[x.activity_id]=v
+      })
+      setTotals(sums)
+    })().catch(e=>{if(active)setErr(e instanceof Error?e.message:String(e))})
+    return ()=>{active=false}
+  },[])
+  const income=Object.values(totals).reduce((n,x)=>n+x.income,0)
+  const expense=Object.values(totals).reduce((n,x)=>n+x.expense,0)
+  return <section className="grid gap-4"><div><h1>Laporan Keuangan RW 08</h1><p className="text-sm text-slate-600">Ringkasan pemasukan, pengeluaran, dan saldo dari kegiatan yang dipublikasikan.</p></div>{err&&<p role="alert">{err}</p>}<div className="grid grid-cols-1 gap-2 sm:grid-cols-3"><div className="card"><small>Total pemasukan</small><p className="font-bold text-green-800">{money(income)}</p></div><div className="card"><small>Total pengeluaran</small><p className="font-bold text-red-800">{money(expense)}</p></div><div className="card"><small>Saldo keseluruhan</small><p className="font-bold">{money(income-expense)}</p></div></div><div className="grid gap-3">{rows.map(a=>{const x=totals[a.id]??{income:0,expense:0};return <article key={a.id} className="card grid gap-1"><h2>{a.title}</h2><p className="text-xs text-slate-500">{a.event_date}</p><div className="grid grid-cols-3 gap-2 text-xs"><div className="rounded bg-green-50 p-2">Pemasukan<br/><b>{money(x.income)}</b></div><div className="rounded bg-red-50 p-2">Pengeluaran<br/><b>{money(x.expense)}</b></div><div className="rounded bg-slate-100 p-2">Saldo<br/><b>{money(x.income-x.expense)}</b></div></div></article>})}</div>{!rows.length&&!err&&<p className="card">Belum ada laporan keuangan yang tersedia.</p>}</section>
 }
