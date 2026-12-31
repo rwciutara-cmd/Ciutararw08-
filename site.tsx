@@ -48,19 +48,52 @@ export function SiteEditor() {
   }, [slug, allowed])
   if (!allowed) return null
   async function uploadBanner(file?: File) {
-    if (!sb || !file) return
-    if (!file.type.startsWith('image/')) return setMsg('Pilih file gambar (JPG, PNG, atau WebP).')
+    if (!sb) return setMsg('Supabase belum dikonfigurasi. Hubungi pengelola website.')
+    if (!file) return
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return setMsg('Pilih file gambar JPG, PNG, atau WebP.')
     if (file.size > 8 * 1024 * 1024) return setMsg('Ukuran gambar maksimal 8 MB.')
-    setUploadBusy(true); setMsg('Mengunggah banner…')
-    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')
-    const path = `banner/utama-${Date.now()}.${ext}`
-    const up = await sb.storage.from('site-media').upload(path, file, { upsert: true, contentType: file.type, cacheControl: '3600' })
-    if (up.error) { setUploadBusy(false); return setMsg(`Gagal mengunggah: ${up.error.message}. Pastikan migrasi 005 sudah dijalankan.`) }
-    const url = sb.storage.from('site-media').getPublicUrl(path).data.publicUrl
-    setBannerUrl(url)
-    const saved = await sb.from('site_settings').update({ banner_url: url, updated_at: new Date().toISOString() }).eq('id', true)
-    setUploadBusy(false)
-    setMsg(saved.error ? `Foto terunggah, tetapi gagal menyimpan pengaturan: ${saved.error.message}` : 'Foto banner berhasil diganti dan ditampilkan di beranda.')
+    setUploadBusy(true)
+    setMsg('Mengunggah banner…')
+    let path: string | undefined
+    try {
+      const ext = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1]
+      path = `banner/utama-${Date.now()}.${ext}`
+      const { error: uploadError } = await sb.storage.from('site-media').upload(path, file, {
+        upsert: true,
+        contentType: file.type,
+        cacheControl: '3600'
+      })
+      if (uploadError) {
+        setMsg(`Gagal mengunggah: ${uploadError.message}. Periksa migrasi 005 dan hak akses Admin RW/Super Owner.`)
+        return
+      }
+
+      const url = sb.storage.from('site-media').getPublicUrl(path).data.publicUrl
+      const { data, error: saveError } = await sb.from('site_settings')
+        .update({ banner_url: url, updated_at: new Date().toISOString() })
+        .eq('id', true)
+        .select('id')
+        .maybeSingle()
+      if (saveError || !data) {
+        const reason = saveError?.message ?? 'Pengaturan beranda tidak ditemukan.'
+        let cleanupMessage = ''
+        try {
+          const { error: cleanupError } = await sb.storage.from('site-media').remove([path])
+          if (cleanupError) cleanupMessage = ` File sementara juga gagal dihapus: ${cleanupError.message}`
+        } catch (cleanupError) {
+          cleanupMessage = ` File sementara juga gagal dihapus: ${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)}`
+        }
+        setMsg(`Foto belum diterapkan di beranda: ${reason}${cleanupMessage}`)
+        return
+      }
+
+      setBannerUrl(url)
+      setMsg('Foto banner berhasil diganti dan ditampilkan di beranda.')
+    } catch (e) {
+      setMsg(`Upload banner gagal: ${e instanceof Error ? e.message : String(e)}. Periksa konfigurasi Supabase dan hak akses.`)
+    } finally {
+      setUploadBusy(false)
+    }
   }
   async function saveBranding() {
     if (!sb) return
