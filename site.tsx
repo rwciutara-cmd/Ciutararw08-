@@ -98,14 +98,16 @@ export function SiteEditor() {
   async function saveBranding() {
     if (!sb) return
     setBusy(true); setMsg('')
-    const r = await sb.from('site_settings').update({ home_title: homeTitle.trim(), home_tagline: homeTagline.trim(), banner_url: bannerUrl, updated_at: new Date().toISOString() }).eq('id', true)
-    setBusy(false); setMsg(r.error?.message ?? 'Identitas dan tampilan beranda berhasil disimpan.')
+    const r = await sb.from('site_settings').update({ home_title: homeTitle.trim(), home_tagline: homeTagline.trim(), banner_url: bannerUrl, updated_at: new Date().toISOString() }).eq('id', true).select('id').maybeSingle()
+    setBusy(false)
+    setMsg(r.error ? `Gagal menyimpan identitas beranda: ${r.error.message}` : r.data ? 'Identitas dan tampilan beranda berhasil disimpan.' : 'Tidak ada baris pengaturan yang diperbarui. Periksa hak akses Admin RW/Super Owner.')
   }
   async function simpan(e: FormEvent) {
     e.preventDefault(); if (!sb) return
     setBusy(true); setMsg('')
-    const r = await sb.from('page_contents').upsert({ slug, title: title.trim(), body: body.trim(), updated_at: new Date().toISOString(), updated_by: uid }, { onConflict: 'slug' })
-    setBusy(false); setMsg(r.error?.message ?? 'Konten halaman berhasil disimpan.')
+    const r = await sb.from('page_contents').upsert({ slug, title: title.trim(), body: body.trim(), updated_at: new Date().toISOString(), updated_by: uid }, { onConflict: 'slug' }).select('slug').maybeSingle()
+    setBusy(false)
+    setMsg(r.error ? `Gagal menyimpan konten halaman: ${r.error.message}` : r.data ? 'Konten halaman berhasil disimpan dan akan tampil sesuai halaman yang dipilih.' : 'Konten tidak tersimpan. Periksa hak akses Admin RW/Super Owner.')
   }
   return <div className="grid gap-4">
   <section className="card grid gap-3">
