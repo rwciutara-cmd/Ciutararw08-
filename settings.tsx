@@ -45,7 +45,7 @@ export function ContactPublic() {
     <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
       {links.map(link => <a key={link.label} href={link.href} target={link.label === 'Email' ? undefined : '_blank'} rel="noreferrer" aria-label={link.label} title={link.label} className="inline-flex items-center gap-1 text-xs font-medium text-white/90 hover:text-green-300">
         <span aria-hidden="true" className="text-sm">{link.icon}</span>
-        {link.label === 'Email' ? 'Hubungi Email' : link.label}
+        {link.label === 'Email' ? 'rwciutara@gmail.com' : link.label}
       </a>)}
     </div>
   </section>
