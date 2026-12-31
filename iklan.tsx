@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { sb } from './lib'
 import { useAuth } from './auth'
 
+type Like = { id: string; post_id: string; visitor_key: string }
+type Komentar = { id: string; post_id: string; nama: string; isi: string; created_at: string }
 type Usaha = {
   id: string; nama_usaha: string; nama_pemilik: string | null; whatsapp: string | null
   alamat: string | null; deskripsi: string; foto_url: string | null; status: string; created_at: string
@@ -14,14 +16,33 @@ export function Iklan() {
   const [pesan, setPesan] = useState('')
   const [foto, setFoto] = useState<File | null>(null)
   const [fotoBesar, setFotoBesar] = useState<{url:string; nama:string} | null>(null)
+  const [likes, setLikes] = useState<Like[]>([])
+  const [komentars, setKomentars] = useState<Komentar[]>([])
+  const [visitorKey, setVisitorKey] = useState('')
+  const [namaKomentar, setNamaKomentar] = useState<Record<string,string>>({})
+  const [isiKomentar, setIsiKomentar] = useState<Record<string,string>>({})
+  const [interaksiPesan, setInteraksiPesan] = useState<Record<string,string>>({})
+  const { roles } = useAuth()
+  const adminUmkm = roles.some(r => r.role === 'super_owner' || r.role === 'admin_rw')
 
   async function muat() {
     if (!sb) { setLoading(false); return }
     const r = await sb.from('umkm_usaha').select('*').order('created_at', { ascending: false })
     setRows((r.data ?? []) as Usaha[])
+    const [l, k] = await Promise.all([
+      sb.from('umkm_likes').select('id,post_id,visitor_key'),
+      sb.from('umkm_comments').select('*').order('created_at', { ascending: true })
+    ])
+    setLikes((l.data ?? []) as Like[])
+    setKomentars((k.data ?? []) as Komentar[])
     setLoading(false)
   }
-  useEffect(() => { void muat() }, [])
+  useEffect(() => {
+    let key = localStorage.getItem('rw08_umkm_visitor')
+    if (!key) { key = crypto.randomUUID(); localStorage.setItem('rw08_umkm_visitor', key) }
+    setVisitorKey(key)
+    void muat()
+  }, [])
 
   async function hapusPostingan(u: Usaha) {
     if (!sb || !confirm(`Hapus postingan usaha "${u.nama_usaha}"? Postingan ini akan dihapus untuk semua pengunjung.`)) return
@@ -37,6 +58,43 @@ export function Iklan() {
       } else setPesan('Postingan berhasil dihapus.')
     } else setPesan('Postingan berhasil dihapus.')
     setRows(current => current.filter(row => row.id !== u.id))
+  }
+
+  async function suka(u: Usaha) {
+    if (!sb || !visitorKey) return
+    const sudah = likes.some(x => x.post_id === u.id && x.visitor_key === visitorKey)
+    if (sudah) {
+      const r = await sb.from('umkm_likes').delete().eq('post_id', u.id).eq('visitor_key', visitorKey)
+      if (r.error) return setInteraksiPesan(p => ({...p, [u.id]: 'Belum berhasil membatalkan suka.'}))
+      setLikes(p => p.filter(x => !(x.post_id === u.id && x.visitor_key === visitorKey)))
+    } else {
+      const r = await sb.from('umkm_likes').insert({post_id:u.id, visitor_key:visitorKey})
+      if (r.error && r.error.code !== '23505') return setInteraksiPesan(p => ({...p, [u.id]: 'Suka belum berhasil dikirim.'}))
+      const l = await sb.from('umkm_likes').select('id,post_id,visitor_key')
+      setLikes((l.data ?? []) as Like[])
+    }
+    setInteraksiPesan(p => ({...p, [u.id]: ''}))
+  }
+
+  async function kirimKomentar(e: FormEvent<HTMLFormElement>, u: Usaha) {
+    e.preventDefault()
+    if (!sb) return
+    const nama = (namaKomentar[u.id] || '').trim()
+    const isi = (isiKomentar[u.id] || '').trim()
+    if (!nama || !isi) return setInteraksiPesan(p => ({...p, [u.id]: 'Isi nama dan komentar terlebih dahulu.'}))
+    const r = await sb.from('umkm_comments').insert({post_id:u.id, nama, isi})
+    if (r.error) return setInteraksiPesan(p => ({...p, [u.id]: 'Komentar belum berhasil dikirim: ' + r.error.message}))
+    const k = await sb.from('umkm_comments').select('*').eq('post_id', u.id).order('created_at', {ascending:true})
+    setKomentars(p => [...p.filter(x => x.post_id !== u.id), ...((k.data ?? []) as Komentar[])])
+    setIsiKomentar(p => ({...p, [u.id]: ''}))
+    setInteraksiPesan(p => ({...p, [u.id]: 'Komentar berhasil dikirim.'}))
+  }
+
+  async function hapusKomentar(k: Komentar) {
+    if (!sb || !confirm('Hapus komentar ini?')) return
+    const r = await sb.from('umkm_comments').delete().eq('id', k.id)
+    if (r.error) return
+    setKomentars(p => p.filter(x => x.id !== k.id))
   }
 
   async function daftar(e: FormEvent<HTMLFormElement>) {
@@ -66,6 +124,7 @@ export function Iklan() {
     if (error) return setPesan('Kiriman belum berhasil: ' + error.message)
     form.reset(); setFoto(null)
     setPesan('Terima kasih! Usaha berhasil diposting dan langsung tampil di halaman UMKM.')
+    await muat()
   }
 
   return <section className="mx-auto grid max-w-4xl gap-5">
@@ -107,20 +166,44 @@ export function Iklan() {
       <div><h2 className="text-xl font-bold">Usaha Warga Ciutara</h2><p className="text-sm text-slate-600">Kenali dan dukung produk serta jasa tetangga kita.</p></div>
       {loading && <p className="text-sm text-slate-500">Memuat usaha warga...</p>}
       {!loading && !rows.length && <p className="card text-sm text-slate-500">Belum ada usaha yang ditampilkan. Jadilah warga pertama yang memperkenalkan usahanya!</p>}
-      {rows.map(u => <article key={u.id} className="card grid gap-3 sm:grid-cols-[220px_1fr]">
-        {u.foto_url ? <button type="button" className="block w-full text-left" onClick={() => setFotoBesar({url:u.foto_url!, nama:u.nama_usaha})} aria-label={`Perbesar foto ${u.nama_usaha}`}>
-          <img src={u.foto_url} alt={u.nama_usaha} className="w-full cursor-zoom-in rounded-xl object-cover sm:max-h-64" />
-          <span className="mt-1 block text-xs text-slate-500">Ketuk foto untuk memperbesar</span>
-        </button> : <div className="flex min-h-36 items-center justify-center rounded-xl bg-slate-100 text-4xl">🛍️</div>}
-        <div className="min-w-0">
-          <h3 className="text-lg font-bold">{u.nama_usaha}</h3>
-          {u.nama_pemilik && <p className="text-xs text-slate-500">Pemilik: {u.nama_pemilik}</p>}
-          {u.alamat && <p className="mt-1 text-xs text-slate-500">{u.alamat}</p>}
-          <p className="mt-3 whitespace-pre-line text-sm">{u.deskripsi}</p>
-          {u.whatsapp && <a className="btn-alt mt-3 inline-flex" href={`https://wa.me/${u.whatsapp.replace(/\D/g, '').replace(/^0/, '62')}`} target="_blank" rel="noreferrer">Hubungi penjual via WhatsApp</a>}
-          <button type="button" className="btn-alt mt-3 inline-flex border border-red-300 text-red-700" onClick={() => void hapusPostingan(u)}>Hapus postingan</button>
-        </div>
-      </article>)}
+      {rows.map(u => {
+        const jumlahSuka = likes.filter(x => x.post_id === u.id).length
+        const sudahSuka = !!visitorKey && likes.some(x => x.post_id === u.id && x.visitor_key === visitorKey)
+        const komentarPost = komentars.filter(x => x.post_id === u.id)
+        return <article key={u.id} className="card grid gap-0 overflow-hidden">
+          {u.foto_url ? <button type="button" className="block w-full bg-slate-50 text-left" onClick={() => setFotoBesar({url:u.foto_url!, nama:u.nama_usaha})} aria-label={`Perbesar foto ${u.nama_usaha}`}>
+            <img src={u.foto_url} alt={u.nama_usaha} className="max-h-[480px] w-full cursor-zoom-in object-contain" />
+            <span className="block px-3 py-1 text-xs text-slate-500">Ketuk foto untuk memperbesar</span>
+          </button> : <div className="flex min-h-36 items-center justify-center bg-slate-100 text-4xl">🛍️</div>}
+          <div className="grid gap-2 p-4">
+            <h3 className="text-lg font-bold">{u.nama_usaha}</h3>
+            {u.nama_pemilik && <p className="text-xs text-slate-500">Pemilik: {u.nama_pemilik}</p>}
+            {u.alamat && <p className="text-xs text-slate-500">{u.alamat}</p>}
+            <p className="whitespace-pre-line text-sm">{u.deskripsi}</p>
+            {u.whatsapp && <a className="btn-alt mt-1 inline-flex w-fit" href={`https://wa.me/${u.whatsapp.replace(/\\D/g, '').replace(/^0/, '62')}`} target="_blank" rel="noreferrer">Hubungi penjual via WhatsApp</a>}
+            <div className="mt-2 flex items-center justify-between border-y py-2 text-sm text-slate-600">
+              <span>👍 {jumlahSuka} suka</span><span>{komentarPost.length} komentar</span>
+            </div>
+            <button type="button" className={`btn-alt w-full ${sudahSuka ? 'border-blue-300 text-blue-700' : ''}`} onClick={() => void suka(u)}>{sudahSuka ? '👍 Anda menyukai ini · Batal suka' : '👍 Suka'}</button>
+            <div className="grid gap-2">
+              <h4 className="text-sm font-semibold">Komentar</h4>
+              {komentarPost.map(k => <div key={k.id} className="rounded-lg bg-slate-50 p-3 text-sm">
+                <div className="flex items-center justify-between gap-2"><b>{k.nama}</b>{adminUmkm && <button type="button" className="text-xs text-red-600" onClick={() => void hapusKomentar(k)}>Hapus</button>}</div>
+                <p className="mt-1 whitespace-pre-line">{k.isi}</p>
+                <span className="text-xs text-slate-400">{new Date(k.created_at).toLocaleString('id-ID')}</span>
+              </div>)}
+              {!komentarPost.length && <p className="text-xs text-slate-500">Belum ada komentar. Jadilah yang pertama berkomentar.</p>}
+              <form className="grid gap-2" onSubmit={e => void kirimKomentar(e, u)}>
+                <input className="inp" value={namaKomentar[u.id] || ''} onChange={e => setNamaKomentar(p => ({...p,[u.id]:e.target.value}))} placeholder="Nama Anda" maxLength={80} required />
+                <textarea className="inp" value={isiKomentar[u.id] || ''} onChange={e => setIsiKomentar(p => ({...p,[u.id]:e.target.value}))} placeholder="Tulis komentar atau pertanyaan..." rows={2} maxLength={1000} required />
+                <button className="btn-alt w-fit" type="submit">Kirim komentar</button>
+              </form>
+              {interaksiPesan[u.id] && <p className="text-xs text-slate-600" role="status">{interaksiPesan[u.id]}</p>}
+            </div>
+            <button type="button" className="btn-alt mt-2 inline-flex w-fit border border-red-300 text-red-700" onClick={() => void hapusPostingan(u)}>Hapus postingan</button>
+          </div>
+        </article>
+      })}
       {fotoBesar && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-3" role="dialog" aria-modal="true" aria-label={`Foto ${fotoBesar.nama}`} onClick={() => setFotoBesar(null)}>
         <button type="button" className="absolute right-4 top-4 rounded-full bg-white px-4 py-2 font-bold text-slate-900" onClick={() => setFotoBesar(null)}>Tutup ✕</button>
         <img src={fotoBesar.url} alt={fotoBesar.nama} className="max-h-[88vh] max-w-full object-contain" onClick={e => e.stopPropagation()} />
