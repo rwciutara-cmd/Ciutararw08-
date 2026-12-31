@@ -109,6 +109,17 @@ export function SiteEditor() {
     setBusy(false)
     setMsg(r.error ? `Gagal menyimpan konten halaman: ${r.error.message}` : r.data ? 'Konten halaman berhasil disimpan dan akan tampil sesuai halaman yang dipilih.' : 'Konten tidak tersimpan. Periksa hak akses Admin RW/Super Owner.')
   }
+  async function hapusHalaman() {
+    if (!sb) return
+    const namaHalaman = PAGES.find(p => p[0] === slug)?.[1] ?? slug
+    if (!window.confirm(`Hapus perubahan khusus pada halaman "${namaHalaman}" dan kembalikan ke tampilan bawaan?`)) return
+    setBusy(true); setMsg('')
+    const r = await sb.from('page_contents').delete().eq('slug', slug).select('slug').maybeSingle()
+    setBusy(false)
+    if (r.error) return setMsg(`Gagal menghapus perubahan halaman: ${r.error.message}`)
+    setTitle(namaHalaman); setBody('')
+    setMsg(r.data ? 'Perubahan halaman berhasil dihapus. Tampilan bawaan dipulihkan.' : 'Belum ada perubahan khusus untuk halaman ini.')
+  }
   return <div className="grid gap-4">
   <section className="card grid gap-3">
     <h2>Banner dan identitas beranda</h2>
@@ -133,7 +144,8 @@ export function SiteEditor() {
     <form className="grid gap-2" onSubmit={simpan}>
       <label className="grid gap-1 text-sm">Judul<input className="inp" value={title} onChange={e => setTitle(e.target.value)} required maxLength={150}/></label>
       <label className="grid gap-1 text-sm">Isi / keterangan<textarea className="inp" rows={8} value={body} onChange={e => setBody(e.target.value)} maxLength={12000}/></label>
-      <button className="btn" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan Isi Halaman'}</button>
+      <button className="btn" disabled={busy}>{busy ? 'Memproses…' : 'Simpan Isi Halaman'}</button>
+      <button type="button" className="btn-alt border border-red-300 text-red-700" disabled={busy} onClick={hapusHalaman}>Hapus Perubahan Halaman</button>
     </form>
     {msg && <p role="status" className="text-sm">{msg}</p>}
   </section>
