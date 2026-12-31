@@ -133,7 +133,7 @@ export function SiteEditor() {
     <form className="grid gap-2" onSubmit={simpan}>
       <label className="grid gap-1 text-sm">Judul<input className="inp" value={title} onChange={e => setTitle(e.target.value)} required maxLength={150}/></label>
       <label className="grid gap-1 text-sm">Isi / keterangan<textarea className="inp" rows={8} value={body} onChange={e => setBody(e.target.value)} maxLength={12000}/></label>
-      <button className="btn" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan perubahan halaman'}</button>
+      <button className="btn" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan Isi Halaman'}</button>
     </form>
     {msg && <p role="status" className="text-sm">{msg}</p>}
   </section>
