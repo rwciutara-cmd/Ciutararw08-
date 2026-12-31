@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { sb, tgl } from './lib'
 import { useAuth } from './auth'
 
 type Activity = { id: string; title: string; category: string; organizer: string | null; rt: number | null; event_date: string; location: string | null; description: string; status: string; created_at: string }
 type Tx = { id: string; activity_id: string; transaction_date: string; direction: 'income'|'expense'; description: string; source_or_vendor: string | null; amount: number; proof_url: string | null }
 type Photo = { id: string; activity_id: string; image_url: string; caption: string | null; created_at: string }
+const PHOTO_BUCKET = 'activity-media'
 const money = (n: number) => new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n||0))
 const today = () => new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'})
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!))
@@ -23,28 +24,47 @@ export function ActivityAdmin() {
   const [message,setMessage] = useState('')
   const [editing,setEditing] = useState<Activity|null>(null)
   const [busy,setBusy] = useState(false)
+  const [loadingActivities,setLoadingActivities] = useState(true)
   const [filter,setFilter] = useState('all')
+  const detailRequest = useRef(0)
 
   async function load() {
-    if (!sb) return
-    const a = await sb.from('activities').select('*').order('event_date',{ascending:false}).limit(300)
-    if (a.error) { setMessage('Gagal memuat kegiatan: '+a.error.message); return }
-    const rows = (a.data ?? []) as Activity[]
-    setActivities(rows)
-    const current = rows.find(x=>x.id===selected) ?? rows[0]
-    if (current) setSelected(current.id)
+    if (!sb) { setMessage('Supabase belum dikonfigurasi.'); setLoadingActivities(false); return }
+    setLoadingActivities(true)
+    try {
+      const a = await sb.from('activities').select('*').order('event_date',{ascending:false}).limit(300)
+      if (a.error) { setMessage('Gagal memuat kegiatan: '+a.error.message); return }
+      const rows = (a.data ?? []) as Activity[]
+      setActivities(rows)
+      const current = rows.find(x=>x.id===selected) ?? rows[0]
+      setSelected(current?.id ?? '')
+      setMessage('')
+    } catch (e) {
+      setMessage(`Gagal memuat kegiatan: ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      setLoadingActivities(false)
+    }
   }
   async function loadDetails(id:string) {
+    const request = ++detailRequest.current
     if (!sb || !id) { setTransactions([]); setPhotos([]); return }
-    const [t,p] = await Promise.all([
-      sb.from('activity_transactions').select('*').eq('activity_id',id).order('transaction_date',{ascending:false}),
-      sb.from('activity_photos').select('*').eq('activity_id',id).order('created_at',{ascending:false})
-    ])
-    if (t.error) setMessage(t.error.message); else setTransactions((t.data??[]) as Tx[])
-    if (p.error) setMessage(p.error.message); else setPhotos((p.data??[]) as Photo[])
+    setTransactions([]); setPhotos([])
+    try {
+      const [t,p] = await Promise.all([
+        sb.from('activity_transactions').select('*').eq('activity_id',id).order('transaction_date',{ascending:false}),
+        sb.from('activity_photos').select('*').eq('activity_id',id).order('created_at',{ascending:false})
+      ])
+      if (request !== detailRequest.current) return
+      if (t.error) setMessage(`Gagal memuat transaksi: ${t.error.message}`)
+      else setTransactions((t.data??[]) as Tx[])
+      if (p.error) setMessage(`Gagal memuat foto: ${p.error.message}`)
+      else setPhotos((p.data??[]) as Photo[])
+    } catch (e) {
+      if (request === detailRequest.current) setMessage(`Gagal memuat detail kegiatan: ${e instanceof Error ? e.message : String(e)}`)
+    }
   }
   useEffect(()=>{ load() },[])
-  useEffect(()=>{ loadDetails(selected) },[selected])
+  useEffect(()=>{ void loadDetails(selected); return ()=>{ detailRequest.current++ } },[selected])
   const totalIn = transactions.filter(x=>x.direction==='income').reduce((n,x)=>n+Number(x.amount),0)
   const totalOut = transactions.filter(x=>x.direction==='expense').reduce((n,x)=>n+Number(x.amount),0)
   const filtered = activities.filter(a=>filter==='all'||a.status===filter)
@@ -57,10 +77,15 @@ export function ActivityAdmin() {
       rt:f.get('rt')?Number(f.get('rt')):null, event_date:String(f.get('event_date')), location:String(f.get('location')||'')||null,
       description:String(f.get('description')||''), status:String(f.get('status')), ...(editing?{}:{created_by:uid}) }
     setBusy(true)
-    const r = editing ? await sb.from('activities').update(row).eq('id',editing.id) : await sb.from('activities').insert(row)
-    setBusy(false)
-    if (r.error) { setMessage('Gagal menyimpan: '+r.error.message); return }
-    setMessage('Data kegiatan berhasil disimpan.'); setEditing(null); form.reset(); await load()
+    try {
+      const r = editing ? await sb.from('activities').update(row).eq('id',editing.id) : await sb.from('activities').insert(row)
+      if (r.error) { setMessage('Gagal menyimpan: '+r.error.message); return }
+      setMessage('Data kegiatan berhasil disimpan.'); setEditing(null); form.reset(); await load()
+    } catch (e) {
+      setMessage(`Gagal menyimpan kegiatan: ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      setBusy(false)
+    }
   }
   async function saveTransaction(e:FormEvent<HTMLFormElement>) {
     e.preventDefault(); if (!sb || !uid || !selected) return
@@ -68,9 +93,13 @@ export function ActivityAdmin() {
     const f = new FormData(form)
     const row = { activity_id:selected, transaction_date:String(f.get('date')), direction:String(f.get('direction')), description:String(f.get('description')),
       source_or_vendor:String(f.get('party')||'')||null, amount:Number(f.get('amount')), proof_url:String(f.get('proof')||'')||null, recorded_by:uid }
-    const r = await sb.from('activity_transactions').insert(row)
-    if (r.error) { setMessage('Gagal mencatat transaksi: '+r.error.message); return }
-    setMessage('Transaksi berhasil dicatat.'); form.reset(); await loadDetails(selected)
+    try {
+      const r = await sb.from('activity_transactions').insert(row)
+      if (r.error) { setMessage('Gagal mencatat transaksi: '+r.error.message); return }
+      setMessage('Transaksi berhasil dicatat.'); form.reset(); await loadDetails(selected)
+    } catch (e) {
+      setMessage(`Gagal mencatat transaksi: ${e instanceof Error ? e.message : String(e)}`)
+    }
   }
   async function uploadPhotos(e:FormEvent<HTMLFormElement>) {
   e.preventDefault()
@@ -91,40 +120,45 @@ export function ActivityAdmin() {
   let berhasil = 0
   const gagal: string[] = []
 
-  for (const file of files) {
-    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 8*1024*1024.) {
-      gagal.push(`${file.name}: format atau ukuran tidak sesuai.`)
-      continue
+  try {
+    for (const file of files) {
+      if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 10*1024*1024) {
+        gagal.push(`${file.name}: format atau ukuran tidak sesuai.`)
+        continue
+      }
+
+      const path = `${selected}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`
+      const up = await sb.storage.from(PHOTO_BUCKET).upload(path,file,{
+        upsert:false,
+        contentType:file.type
+      })
+
+      if (up.error) {
+        gagal.push(`${file.name}: ${up.error.message}`)
+        continue
+      }
+
+      const url = sb.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl
+      const ins = await sb.from('activity_photos').insert({
+        activity_id:selected,
+        image_url:url,
+        caption:String(f.get('caption')||''),
+        uploaded_by:uid
+      })
+
+      if (ins.error) {
+        gagal.push(`${file.name}: ${ins.error.message}`)
+        continue
+      }
+
+      berhasil++
     }
-
-    const path = `${selected}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`
-    const up = await sb.storage.from('site-media').upload(path,file,{
-      upsert:false,
-      contentType:file.type
-    })
-
-    if (up.error) {
-      gagal.push(`${file.name}: ${up.error.message}`)
-      continue
-    }
-
-    const url = sb.storage.from('site-media').getPublicUrl(path).data.publicUrl
-    const ins = await sb.from('activity_photos').insert({
-      activity_id:selected,
-      image_url:url,
-      caption:String(f.get('caption')||''),
-      uploaded_by:uid
-    })
-
-    if (ins.error) {
-      gagal.push(`${file.name}: ${ins.error.message}`)
-      continue
-    }
-
-    berhasil++
+  } catch (e) {
+    gagal.push(`Upload terhenti: ${e instanceof Error ? e.message : String(e)}`)
+  } finally {
+    setBusy(false)
   }
 
-  setBusy(false)
   setMessage(
     gagal.length
       ? `Berhasil: ${berhasil}. Gagal: ${gagal.join(' | ')}`
@@ -136,9 +170,11 @@ if (berhasil > 0) form.reset()
 }
 async function removePhoto(p:Photo) {
     if (!sb || !confirm('Hapus foto dokumentasi ini?')) return
-    const marker='/storage/v1/object/public/site-media/'
-    const path=p.image_url.split(marker)[1]
-    if (path) await sb.storage.from('site-media').remove([decodeURIComponent(path)])
+    const match = p.image_url.match(/\/storage\/v1\/object\/public\/(activity-media|site-media)\/(.+)$/)
+    if (!match) { setMessage('Lokasi file foto tidak dikenali; data tidak dihapus.'); return }
+    const [, bucket, rawPath] = match
+    const removed = await sb.storage.from(bucket).remove([decodeURIComponent(rawPath)])
+    if (removed.error) { setMessage(`Gagal menghapus file foto: ${removed.error.message}`); return }
     const r=await sb.from('activity_photos').delete().eq('id',p.id)
     setMessage(r.error?.message??'Foto dihapus.'); await loadDetails(selected)
 }
@@ -182,8 +218,9 @@ function printReport() {
       <div className="flex flex-wrap gap-2"><button className="btn" disabled={busy}>{editing?'Simpan perubahan':'Simpan kegiatan'}</button>{editing&&<button type="button" className="btn-alt" onClick={()=>setEditing(null)}>Batal</button>}</div>
     </form>}
     <div className="card grid gap-2"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">Daftar kegiatan</h3><select className="inp max-w-48" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Semua status</option><option value="draft">Draft</option><option value="published">Dipublikasikan</option><option value="completed">Selesai</option></select></div>
-      {filtered.map(a=><div key={a.id} className={`rounded-lg border p-3 ${selected===a.id?'border-daun bg-green-50':'border-slate-200'}`}><button className="w-full text-left" onClick={()=>setSelected(a.id)}><b>{a.title}</b><p className="text-xs text-slate-600">{a.category} · {a.event_date} · {a.status}</p></button><div className="mt-2 flex flex-wrap gap-2">{canManage&&<button className="btn-alt" onClick={()=>{setEditing(a);scrollTo({top:0,behavior:'smooth'})}}>Edit</button>}{(role('super_owner')||role('admin_rw'))&&<button className="btn-alt" onClick={async()=>{if(confirm('Hapus kegiatan beserta transaksi dan dokumentasinya?')){const r=await sb!.from('activities').delete().eq('id',a.id);setMessage(r.error?.message??'Kegiatan dihapus.');await load()}}}>Hapus</button>}</div></div>)}
-      {!filtered.length&&<p className="text-sm text-slate-500">Belum ada kegiatan.</p>}
+        {loadingActivities && <p className="text-sm text-slate-500">Memuat daftar kegiatan…</p>}
+        {filtered.map(a=><div key={a.id} className={`rounded-lg border p-3 ${selected===a.id?'border-daun bg-green-50':'border-slate-200'}`}><button className="w-full text-left" onClick={()=>setSelected(a.id)}><b>{a.title}</b><p className="text-xs text-slate-600">{a.category} · {a.event_date} · {a.status}</p></button><div className="mt-2 flex flex-wrap gap-2">{canManage&&<button className="btn-alt" onClick={()=>{setEditing(a);scrollTo({top:0,behavior:'smooth'})}}>Edit</button>}{(role('super_owner')||role('admin_rw'))&&<button className="btn-alt" onClick={async()=>{if(confirm('Hapus kegiatan beserta transaksi dan dokumentasinya?')){const r=await sb!.from('activities').delete().eq('id',a.id);setMessage(r.error?.message??'Kegiatan dihapus.');await load()}}}>Hapus</button>}</div></div>)}
+      {!loadingActivities&&!filtered.length&&<p className="text-sm text-slate-500">Belum ada kegiatan.</p>}
     </div>
     {selected && <div className="grid gap-4">
       <div className="card grid gap-2"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">Keuangan: {activities.find(a=>a.id===selected)?.title}</h3><button className="btn-alt" onClick={printReport}>Cetak / Simpan PDF</button></div>
@@ -204,11 +241,41 @@ export function ActivityPublic() {
   const [pics,setPics]=useState<Record<string,Photo[]>>({})
   const [totals,setTotals]=useState<Record<string,{income:number;expense:number}>>({})
   const [err,setErr]=useState('')
-  useEffect(()=>{ if(!sb)return; sb.from('activities').select('*').in('status',['published','completed']).order('event_date',{ascending:false}).limit(100).then(async r=>{
-    if(r.error){setErr(r.error.message);return}
-    const a=(r.data??[]) as Activity[];setRows(a)
-    if(a.length){const [p,t]=await Promise.all([sb!.from('activity_photos').select('*').in('activity_id',a.map(x=>x.id)),sb!.from('activity_photos').select('activity_id,direction,amount').in('activity_id',a.map(x=>x.id))]);const grouped:Record<string,Photo[]>={};(p.data??[]).forEach((x:any)=>{(grouped[x.activity_id]??=[]).push(x)});setPics(grouped);const sums:Record<string,{income:number;expense:number}>={};(t.data??[]).forEach((x:any)=>{const v=sums[x.activity_id]??{income:0,expense:0};v[x.direction==='income'?'income':'expense']+=Number(x.amount);sums[x.activity_id]=v});setTotals(sums)}
-  })},[])
+  useEffect(()=>{
+    let active = true
+    if(!sb){setErr('Supabase belum dikonfigurasi.');return}
+    void (async()=>{
+      const r=await sb.from('activities').select('*').in('status',['published','completed']).order('event_date',{ascending:false}).limit(100)
+      if(r.error){if(active)setErr(`Gagal memuat kegiatan: ${r.error.message}`);return}
+      const activities=(r.data??[]) as Activity[]
+      if(!active)return
+      setRows(activities)
+      if(!activities.length)return
+      const ids=activities.map(x=>x.id)
+      const [p,t]=await Promise.all([
+        sb.from('activity_photos').select('*').in('activity_id',ids),
+        sb.from('activity_transactions').select('activity_id,direction,amount').in('activity_id',ids)
+      ])
+      if(!active)return
+      const errors=[p.error&&`foto: ${p.error.message}`,t.error&&`keuangan: ${t.error.message}`].filter(Boolean)
+      setErr(errors.length?`Gagal memuat ${errors.join(' · ')}`:'')
+      if(!p.error){
+        const grouped:Record<string,Photo[]>={}
+        ;((p.data??[]) as Photo[]).forEach(x=>{(grouped[x.activity_id]??=[]).push(x)})
+        setPics(grouped)
+      }
+      if(!t.error){
+        const sums:Record<string,{income:number;expense:number}>={}
+        ;(t.data??[]).forEach(x=>{
+          const v=sums[x.activity_id]??{income:0,expense:0}
+          v[x.direction==='income'?'income':'expense']+=Number(x.amount)
+          sums[x.activity_id]=v
+        })
+        setTotals(sums)
+      }
+    })().catch(e=>{if(active)setErr(e instanceof Error?e.message:String(e))})
+    return ()=>{active=false}
+  },[])
   return <section className="grid gap-3"><div><h1>Arsip Kegiatan RW 08</h1><p className="text-sm text-slate-600">Dokumentasi kegiatan warga Kampung Ciutara.</p></div>{err&&<p role="alert">{err}</p>}
     {rows.map(a=><article className="card grid gap-2" key={a.id}><p className="text-xs font-semibold text-daun">{a.category} · {a.event_date}{a.rt?` · RT ${a.rt}`:''}</p><h2>{a.title}</h2><p className="text-sm">{a.description}</p>{a.location&&<p className="text-sm">Lokasi: {a.location}</p>}<div className="grid grid-cols-3 gap-2 text-xs"><div className="rounded bg-green-50 p-2">Pemasukan<br/><b>{money(totals[a.id]?.income??0)}</b></div><div className="rounded bg-red-50 p-2">Pengeluaran<br/><b>{money(totals[a.id]?.expense??0)}</b></div><div className="rounded bg-slate-100 p-2">Saldo<br/><b>{money((totals[a.id]?.income??0)-(totals[a.id]?.expense??0))}</b></div></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(pics[a.id]??[]).map(p=><a key={p.id} href={p.image_url} target="_blank" rel="noreferrer"><img src={p.image_url} alt={p.caption??a.title} className="h-32 w-full rounded-lg object-cover"/><small>{p.caption}</small></a>)}</div></article>)}
     {!rows.length&&!err&&<p className="card">Belum ada kegiatan yang dipublikasikan.</p>}

@@ -8,7 +8,7 @@ import { useSiteSettings } from './settings'
 import { ServiceSchedule } from './service'
 
 export function Beranda() {
-  const { uid, login } = useAuth()
+  const { uid, login, error } = useAuth()
   const branding = useSiteSettings()
   const [stat, setStat] = useState<Record<string, number> | null>(null)
   useEffect(() => { sb?.rpc('public_stats').then(r => setStat(r.data)) }, [])
@@ -19,6 +19,7 @@ export function Beranda() {
         <p className="text-3xl font-extrabold">{branding.home_title || 'WARGA RW 08'}</p>
         <p>{branding.home_tagline || 'Satu Website untuk Seluruh Warga'}</p>
         <div className="mt-3">{uid ? <Link to="/akun" className="btn">Buka akun saya</Link> : <button className="btn" onClick={login} disabled={!sb}>Login dengan Google</button>}</div>
+        {!uid && error && <p role="alert" className="mt-2 text-sm">{error}</p>}
       </div>
     </section>
     <Sambutan />
@@ -101,7 +102,7 @@ PEMBARUAN CATATAN
 Catatan ini merupakan panduan awal. Perubahan aturan, jadwal, kontak, dan prosedur hanya berlaku setelah diperiksa dan disahkan oleh pengurus RW 08. Periksa tanggal pembaruan sebelum mengikuti informasi.`
 export function CatatanKhusus() {
   const content = usePageContent('catatan_khusus', 'Catatan Khusus Warga RW 08', CATATAN_DEFAULT)
-  const sections = content.body.split(/\\n(?=[A-Z][A-Z ,&-]{4,}\\n)/)
+  const sections = content.body.split(/\n(?=[A-Z][A-Z ,&-]{4,}\n)/)
   return <div className="grid gap-4">
     <section className="rounded-2xl bg-gradient-to-br from-navy to-slate-700 p-5 text-white">
       <p className="text-xs font-semibold uppercase tracking-widest text-green-200">Pusat panduan warga</p>
@@ -110,9 +111,9 @@ export function CatatanKhusus() {
     </section>
     <div className="grid gap-3 md:grid-cols-2">
       {sections.map((section, i) => {
-        const lines = section.split('\\n')
+        const lines = section.split('\n')
         const heading = lines[0]
-        const body = lines.slice(1).join('\\n').trim()
+        const body = lines.slice(1).join('\n').trim()
         return <article key={i} className="card border-l-4 border-l-daun">
           <h2 className="mb-2">{heading}</h2>
           <p className="whitespace-pre-line text-sm leading-6 text-slate-700">{body || section}</p>
