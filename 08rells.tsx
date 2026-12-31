@@ -61,7 +61,7 @@ export function Rells() {
     setMessage('')
     const { error } = await sb.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin + (import.meta.env.BASE_URL + '08rells').replace(/\/+/g, '/') }
+      options: { redirectTo: window.location.origin + appUrl('08rells') }
     })
     if (error) setMessage('Login Google gagal: ' + error.message)
   }
