@@ -257,7 +257,7 @@ export function ActivityPublic({ limit = 100, heading = true }: { limit?: number
       if(!activities.length)return
       const ids=activities.map(x=>x.id)
       const [p,t]=await Promise.all([
-        sb.from('activity_photos').select('*').in('activity_id',ids),
+        sb.from('activity_photos').select('*').in('activity_id',ids).order('created_at',{ascending:false}),
         sb.from('activity_transactions').select('activity_id,direction,amount').in('activity_id',ids)
       ])
       if(!active)return
@@ -281,7 +281,7 @@ export function ActivityPublic({ limit = 100, heading = true }: { limit?: number
     return ()=>{active=false}
   },[limit])
   return <section className="grid gap-3">{heading&&<div><h1>Arsip Kegiatan RW 08</h1><p className="text-sm text-slate-600">Dokumentasi kegiatan warga Kampung Ciutara.</p></div>}{err&&<p role="alert">{err}</p>}
-    {rows.map(a=><article className="card grid gap-2" key={a.id}><p className="text-xs font-semibold text-daun">{a.category} · {a.event_date}{a.rt?` · RT ${a.rt}`:''}</p><h2>{a.title}</h2><p className="text-sm">{a.description}</p>{a.location&&<p className="text-sm">Lokasi: {a.location}</p>}<div className="grid grid-cols-3 gap-2 text-xs"><div className="rounded bg-green-50 p-2">Pemasukan<br/><b>{money(totals[a.id]?.income??0)}</b></div><div className="rounded bg-red-50 p-2">Pengeluaran<br/><b>{money(totals[a.id]?.expense??0)}</b></div><div className="rounded bg-slate-100 p-2">Saldo<br/><b>{money((totals[a.id]?.income??0)-(totals[a.id]?.expense??0))}</b></div></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(pics[a.id]??[]).map(p=><a key={p.id} href={p.image_url} target="_blank" rel="noreferrer"><img src={p.image_url} alt={p.caption??a.title} className="h-32 w-full rounded-lg object-cover"/><small>{p.caption}</small></a>)}</div></article>)}
+    {rows.map(a=><article className="card grid gap-2" key={a.id}><p className="text-xs font-semibold text-daun">{a.category} · {a.event_date}{a.rt?` · RT ${a.rt}`:''}</p><h2>{a.title}</h2><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(pics[a.id]??[]).map(p=><a key={p.id} href={p.image_url} target="_blank" rel="noreferrer"><img src={p.image_url} alt={p.caption??a.title} className="h-32 w-full rounded-lg object-cover"/><small>{p.caption}</small></a>)}</div><p className="text-sm">{a.description}</p>{a.location&&<p className="text-sm">Lokasi: {a.location}</p>}<div className="grid grid-cols-3 gap-2 text-xs"><div className="rounded bg-green-50 p-2">Pemasukan<br/><b>{money(totals[a.id]?.income??0)}</b></div><div className="rounded bg-red-50 p-2">Pengeluaran<br/><b>{money(totals[a.id]?.expense??0)}</b></div><div className="rounded bg-slate-100 p-2">Saldo<br/><b>{money((totals[a.id]?.income??0)-(totals[a.id]?.expense??0))}</b></div></div></article>)}
     {!rows.length&&!err&&<p className="card">Belum ada kegiatan yang dipublikasikan.</p>}
   </section>
 }
