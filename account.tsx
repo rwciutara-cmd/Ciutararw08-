@@ -76,9 +76,13 @@ export function Akun() {
 
   if (!uid) return <div className="grid gap-4">
     <div className="card grid gap-3">
-      <h1>Masuk Warga dan Admin</h1>
-      <p className="text-sm text-slate-600">Warga dan admin masuk menggunakan akun Google. Hak admin diberikan oleh Super Owner, bukan dipilih sendiri saat login.</p>
-      <button className="btn" onClick={() => { setMsg(''); void login() }}>Masuk dengan Google</button>
+      <h1>Masuk Admin</h1>
+      <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        <b>PERINGATAN AKSES AKUN</b>
+        <p className="mt-1">Akun website hanya diberikan oleh Admin RW 08 atau Super Owner. Warga tidak dapat mendaftar atau membuat akun sendiri. Jika membutuhkan akses, silakan hubungi Admin RW 08. Jangan membagikan kata sandi kepada siapa pun.</p>
+      </div>
+      <p className="text-sm text-slate-600">Gunakan akun Google yang telah didaftarkan dan disetujui oleh pengelola.</p>
+      <button className="btn" onClick={() => { setMsg(''); void login() }}>Masuk Admin dengan Google</button>
     </div>
     <div className="card grid gap-3">
       <h2>Login Pemilik Website (Super Owner)</h2>
