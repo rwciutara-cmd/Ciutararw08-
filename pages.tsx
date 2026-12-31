@@ -6,6 +6,7 @@ import { PostList } from './posts'
 import { usePageContent } from './site'
 import { useSiteSettings } from './settings'
 import { ServiceSchedule } from './service'
+import { ActivityPublic } from './activity'
 
 export function Beranda() {
   const { uid, login, error } = useAuth()
@@ -31,6 +32,11 @@ export function Beranda() {
       <div><h2 className="mb-2">Pengumuman terbaru</h2><PostList kind="pengumuman" limit={3} /></div>
       <div><h2 className="mb-2">Agenda kegiatan</h2><PostList kind="agenda" limit={3} /></div>
       <div><h2 className="mb-2">Informasi kebersihan</h2><PostList sections={['kebersihan']} limit={3} /></div>
+    </section>
+    <section className="grid gap-3">
+      <div><h2>Kegiatan & dokumentasi terbaru</h2><p className="text-sm text-slate-600">Kegiatan yang sudah dipublikasikan beserta foto dokumentasinya.</p></div>
+      <ActivityPublic limit={3} heading={false} />
+      <Link to="/kegiatan" className="btn-alt justify-self-start">Lihat semua kegiatan</Link>
     </section>
   </div>
 }
