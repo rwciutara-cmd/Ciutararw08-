@@ -58,7 +58,7 @@ function Layout() {
         <Route path="/pemuda" element={<Halaman judul="Pemuda" sections={['pemuda']} />} />
         <Route path="/pembangunan" element={<Halaman judul="Pembangunan" sections={['pembangunan']} />} />
         <Route path="/keuangan" element={<Halaman judul="Informasi Keuangan" sections={['keuangan']} />} />
-        <Route path="/dokumentasi" element={<Halaman judul="Dokumentasi" sections={['dokumentasi']} />} />
+        <Route path="/dokumentasi" element={<ActivityPublic />} />
         <Route path="/pelanggaran" element={<Halaman judul="Pelaporan Pelanggaran" sections={['pelanggaran']} />} />
         <Route path="/akun" element={<Akun />} />
         <Route path="/admin" element={<Admin />} />
