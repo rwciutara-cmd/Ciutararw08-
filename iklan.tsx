@@ -1,88 +1,148 @@
-
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { sb } from './lib'
+import { useAuth } from './auth'
 
-const PAKET = [
-  { hari: 7, harga: 10000, nama: 'Mingguan' },
-  { hari: 30, harga: 30000, nama: 'Bulanan' },
-  { hari: 90, harga: 75000, nama: 'Tiga Bulan' }
-]
+type Usaha = {
+  id: string; nama_usaha: string; nama_pemilik: string | null; whatsapp: string | null
+  alamat: string | null; deskripsi: string; foto_url: string | null; status: string; created_at: string
+}
 
 export function Iklan() {
-  const [paket, setPaket] = useState(30)
+  const [rows, setRows] = useState<Usaha[]>([])
+  const [loading, setLoading] = useState(true)
+  const [sending, setSending] = useState(false)
   const [pesan, setPesan] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [foto, setFoto] = useState<File | null>(null)
+
+  async function muat() {
+    if (!sb) { setLoading(false); return }
+    const r = await sb.from('umkm_usaha').select('*').eq('status', 'approved').order('created_at', { ascending: false })
+    setRows((r.data ?? []) as Usaha[])
+    setLoading(false)
+  }
+  useEffect(() => { void muat() }, [])
 
   async function daftar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!sb) return setPesan('Layanan database belum tersedia.')
     const form = e.currentTarget
-const f = new FormData(form)
-    setLoading(true)
-    setPesan('')
-
-    const p = PAKET.find(x => x.hari === paket)!
-    const { error } = await sb.from('iklan_usaha').insert({
+    const f = new FormData(form)
+    setSending(true); setPesan('')
+    let foto_url: string | null = null
+    if (foto) {
+      const ext = foto.name.split('.').pop()?.toLowerCase() || 'jpg'
+      const path = `${crypto.randomUUID()}.${ext}`
+      const up = await sb.storage.from('umkm-media').upload(path, foto, { contentType: foto.type, upsert: false })
+      if (up.error) { setSending(false); return setPesan('Foto belum berhasil diunggah: ' + up.error.message) }
+      foto_url = sb.storage.from('umkm-media').getPublicUrl(path).data.publicUrl
+    }
+    const { error } = await sb.from('umkm_usaha').insert({
       nama_usaha: String(f.get('nama')).trim(),
-      nama_pemilik: String(f.get('pemilik')).trim(),
-      whatsapp: String(f.get('whatsapp')).trim(),
-      alamat: String(f.get('alamat')).trim(),
+      nama_pemilik: String(f.get('pemilik') || '').trim() || null,
+      whatsapp: String(f.get('whatsapp') || '').trim() || null,
+      alamat: String(f.get('alamat') || '').trim() || null,
       deskripsi: String(f.get('deskripsi')).trim(),
-      foto_url: String(f.get('foto') || '').trim() || null,
-      paket_hari: p.hari,
-      harga: p.harga,
+      foto_url,
       status: 'pending'
     })
-
-    setLoading(false)
-    if (error) return setPesan('Pendaftaran belum berhasil: ' + error.message)
-    form.reset()
-    setPesan('Pendaftaran berhasil dikirim. Menunggu pemeriksaan Super Owner.')
+    setSending(false)
+    if (error) return setPesan('Kiriman belum berhasil: ' + error.message)
+    form.reset(); setFoto(null)
+    setPesan('Terima kasih! Kiriman usaha berhasil diterima dan akan tampil setelah diperiksa pengurus.')
   }
 
-  return <section className="mx-auto grid max-w-2xl gap-5">
+  return <section className="mx-auto grid max-w-4xl gap-5">
     <div className="rounded-2xl bg-navy p-6 text-white">
-      <p className="text-sm font-semibold text-green-300">PROMOSI USAHA</p>
-      <h1 className="mt-2 text-2xl font-bold">Iklan Usaha RW 08</h1>
-      <p className="mt-2 text-sm">Promosikan usaha dan produk Anda kepada masyarakat melalui website Warga RW 08 Kampung Ciutara.</p>
-    </div>
-
-    <div className="grid gap-3 sm:grid-cols-3">
-      {PAKET.map(p => <button type="button" key={p.hari}
-        onClick={() => setPaket(p.hari)}
-        className={`card text-left ${paket === p.hari ? 'ring-2 ring-green-600' : ''}`}>
-        <b>{p.nama}</b>
-        <p className="mt-2 text-lg font-bold text-daun">Rp{p.harga.toLocaleString('id-ID')}</p>
-        <p className="text-sm">{p.hari} hari</p>
-      </button>)}
+      <p className="text-sm font-semibold text-green-300">DUKUNG USAHA LOKAL</p>
+      <h1 className="mt-2 text-2xl font-bold">UMKM Usaha Warga Ciutara</h1>
+      <p className="mt-2 text-sm">Tempat warga Ciutara memperkenalkan usaha, makanan, minuman, produk, dan jasa miliknya. Gratis untuk seluruh warga.</p>
     </div>
 
     <form className="card grid gap-3" onSubmit={daftar}>
-      <h2 className="text-lg font-bold">Formulir pendaftaran usaha</h2>
-      <label>Nama usaha
-        <input className="inp" name="nama" required maxLength={120} />
+      <h2 className="text-lg font-bold">Masukkan usaha Anda</h2>
+      <p className="text-sm text-slate-600">Warga bebas mengirim foto atau poster dan menulis keterangan usaha dengan bahasa sendiri. Tidak dipungut biaya.</p>
+      <label>Nama usaha atau produk
+        <input className="inp" name="nama" required maxLength={120} placeholder="Contoh: Seblak Teh Nia" />
       </label>
-      <label>Nama pemilik
-        <input className="inp" name="pemilik" required maxLength={120} />
+      <label>Nama pemilik (opsional)
+        <input className="inp" name="pemilik" maxLength={120} />
       </label>
-      <label>Nomor WhatsApp
-        <input className="inp" name="whatsapp" type="tel" required maxLength={20} />
+      <label>Nomor WhatsApp (opsional)
+        <input className="inp" name="whatsapp" type="tel" maxLength={25} placeholder="Nomor untuk pemesanan" />
       </label>
-      <label>Alamat usaha
-        <input className="inp" name="alamat" required maxLength={250} />
+      <label>Alamat atau wilayah (opsional)
+        <input className="inp" name="alamat" maxLength={250} placeholder="Contoh: RT 20 Kampung Ciutara" />
       </label>
-      <label>Deskripsi usaha atau produk
-        <textarea className="inp" name="deskripsi" rows={4} required maxLength={2000} />
+      <label>Naskah / keterangan usaha
+        <textarea className="inp" name="deskripsi" rows={5} required maxLength={5000} placeholder="Ceritakan usaha, menu, harga, cara pesan, jam buka, atau informasi lainnya..." />
       </label>
-      <label>Link foto usaha atau produk (opsional)
-        <input className="inp" name="foto" type="url" placeholder="https://..." />
+      <label>Foto atau poster makanan / produk (opsional)
+        <input className="inp" type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setFoto(e.target.files?.[0] ?? null)} />
+        <span className="mt-1 block text-xs text-slate-500">Format JPG, PNG, atau WEBP. Maksimal 8 MB.</span>
       </label>
-      <p className="text-sm">Paket dipilih: {PAKET.find(p => p.hari === paket)?.nama} — Rp{PAKET.find(p => p.hari === paket)?.harga.toLocaleString('id-ID')}</p>
-      <button className="btn" disabled={loading}>
-        {loading ? 'Mengirim...' : 'Kirim pendaftaran'}
-      </button>
+      {foto && <p className="text-xs text-slate-600">Foto dipilih: {foto.name}</p>}
+      <button className="btn" disabled={sending}>{sending ? 'Mengirim...' : 'Kirim usaha saya'}</button>
       {pesan && <p role="status" className="text-sm">{pesan}</p>}
+      <p className="text-xs text-slate-500">Kiriman diperiksa pengurus terlebih dahulu agar halaman tetap aman dan nyaman. Setelah disetujui, usaha akan tampil di halaman UMKM ini saja.</p>
     </form>
-    <p className="text-xs text-gray-500">Pendaftaran akan diperiksa oleh pengelola RW 08. Iklan hanya ditayangkan setelah disetujui dan pembayaran diverifikasi.</p>
+
+    <section className="grid gap-3">
+      <div><h2 className="text-xl font-bold">Usaha Warga Ciutara</h2><p className="text-sm text-slate-600">Kenali dan dukung produk serta jasa tetangga kita.</p></div>
+      {loading && <p className="text-sm text-slate-500">Memuat usaha warga...</p>}
+      {!loading && !rows.length && <p className="card text-sm text-slate-500">Belum ada usaha yang ditampilkan. Jadilah warga pertama yang memperkenalkan usahanya!</p>}
+      {rows.map(u => <article key={u.id} className="card grid gap-3 sm:grid-cols-[220px_1fr]">
+        {u.foto_url ? <img src={u.foto_url} alt={u.nama_usaha} className="w-full rounded-xl object-cover sm:max-h-64" /> : <div className="flex min-h-36 items-center justify-center rounded-xl bg-slate-100 text-4xl">🛍️</div>}
+        <div className="min-w-0">
+          <h3 className="text-lg font-bold">{u.nama_usaha}</h3>
+          {u.nama_pemilik && <p className="text-xs text-slate-500">Pemilik: {u.nama_pemilik}</p>}
+          {u.alamat && <p className="mt-1 text-xs text-slate-500">{u.alamat}</p>}
+          <p className="mt-3 whitespace-pre-line text-sm">{u.deskripsi}</p>
+          {u.whatsapp && <a className="btn-alt mt-3 inline-flex" href={`https://wa.me/${u.whatsapp.replace(/\\D/g, '').replace(/^0/, '62')}`} target="_blank" rel="noreferrer">Hubungi penjual via WhatsApp</a>}
+        </div>
+      </article>)}
+    </section>
+  </section>
+}
+
+export function UmkmAdmin() {
+  const { roles } = useAuth()
+  const boleh = roles.some(r => r.role === 'super_owner' || r.role === 'admin_rw')
+  const [rows, setRows] = useState<Usaha[]>([])
+  const [msg, setMsg] = useState('')
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    if (!sb || !boleh) return
+    void sb.from('umkm_usaha').select('*').order('created_at', { ascending: false }).then(r => {
+      setRows((r.data ?? []) as Usaha[])
+      if (r.error) setMsg(r.error.message)
+    })
+  }, [boleh, tick])
+  if (!boleh) return null
+  async function status(id: string, next: string) {
+    const r = await sb!.from('umkm_usaha').update({ status: next }).eq('id', id)
+    setMsg(r.error?.message ?? 'Status usaha diperbarui.')
+    setTick(x => x + 1)
+  }
+  async function hapus(u: Usaha) {
+    if (!confirm(`Hapus usaha "${u.nama_usaha}"?`)) return
+    const r = await sb!.from('umkm_usaha').delete().eq('id', u.id)
+    setMsg(r.error?.message ?? 'Usaha dihapus.')
+    setTick(x => x + 1)
+  }
+  return <section className="grid gap-3">
+    <h2>Pengelolaan UMKM Usaha Warga</h2>
+    {msg && <p role="status" className="text-sm">{msg}</p>}
+    {rows.map(u => <div key={u.id} className="card grid gap-2 sm:grid-cols-[100px_1fr]">
+      {u.foto_url && <img src={u.foto_url} alt="" className="w-full rounded-lg object-cover" />}
+      <div><b>{u.nama_usaha}</b><p className="text-xs text-slate-500">{u.nama_pemilik || 'Tanpa nama pemilik'} · {u.status}</p>
+        <p className="whitespace-pre-line text-sm">{u.deskripsi}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {u.status !== 'approved' && <button className="btn-alt" onClick={() => void status(u.id, 'approved')}>Setujui / Tampilkan</button>}
+          {u.status === 'approved' && <button className="btn-alt" onClick={() => void status(u.id, 'pending')}>Sembunyikan</button>}
+          <button className="btn-alt" onClick={() => void hapus(u)}>Hapus</button>
+        </div>
+      </div>
+    </div>)}
+    {!rows.length && <p className="text-sm text-slate-500">Belum ada kiriman usaha.</p>}
   </section>
 }
