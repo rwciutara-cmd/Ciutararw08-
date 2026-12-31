@@ -80,6 +80,21 @@ export function OwnerSettings() {
     setMsg(error ? `Gagal menyimpan: ${error.message}` : 'Kontak dan lokasi berhasil diperbarui.')
   }
 
+  async function deleteIdentity() {
+    if (!sb) return
+    const confirmed = window.confirm('Hapus identitas khusus website dan kembalikan ke identitas bawaan RW 08?')
+    if (!confirmed) return
+    setBusy(true); setMsg('')
+    const { id, ...values } = DEFAULTS
+    const { error } = await sb.from('site_settings').update({
+      ...values, updated_at: new Date().toISOString()
+    }).eq('id', true)
+    setBusy(false)
+    if (error) return setMsg(`Gagal menghapus identitas: ${error.message}`)
+    setSettings(DEFAULTS)
+    setMsg('Identitas khusus berhasil dihapus. Identitas bawaan RW 08 dipulihkan.')
+  }
+
   async function changePassword(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!sb) return
@@ -108,7 +123,8 @@ export function OwnerSettings() {
         <label className="grid gap-1 text-sm">Tautan Google Maps
           <input className="inp" required type="url" value={settings.maps_url} onChange={e => setSettings(s => ({...s, maps_url:e.target.value}))}/>
         </label>
-        <button className="btn" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan kontak dan lokasi'}</button>
+        <button className="btn" disabled={busy}>{busy ? 'Memproses…' : 'Simpan Identitas'}</button>
+        <button type="button" className="btn-alt border border-red-300 text-red-700" disabled={busy} onClick={deleteIdentity}>Hapus Identitas</button>
       </form>
       {msg && <p role="status" className="text-sm">{msg}</p>}
     </section>
