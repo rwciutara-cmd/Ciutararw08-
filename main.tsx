@@ -11,7 +11,7 @@ import { ContactPublic } from './settings'
 import { ActivityFinancePublic, ActivityPublic } from './activity'
 import { Iklan } from './iklan'
 import { KritikSaran } from './kritik-saran'
-const MENU = [['/', 'Beranda'], ['/profil', 'Profil RW'], ['/kegiatan', 'Kegiatan'], ['/phbn', 'PHBN'], ['/phbi', 'PHBI'], ['/informasi', 'Informasi'], ['/kebersihan', 'Kebersihan'], ['/dkm', 'DKM'], ['/pemuda', 'Pemuda'], ['/pembangunan', 'Pembangunan'], ['/keuangan', 'Keuangan'], ['/dokumentasi', 'Dokumentasi'], ['/pelanggaran', 'Pelaporan'], ['/catatan-khusus', 'Catatan Khusus'], ['/iklan', 'UMKM Usaha Warga Ciutara'], ['/kritik-saran', 'Kritik dan Saran']
+const MENU = [['/', 'Beranda'], ['/profil', 'Profil RW'], ['/kegiatan', 'Kegiatan'], ['/phbn', 'PHBN'], ['/phbi', 'PHBI'], ['/informasi', 'Informasi'], ['/kebersihan', 'Kebersihan'], ['/dkm', 'DKM'], ['/pemuda', 'Pemuda'], ['/pembangunan', 'Pembangunan'], ['/keuangan', 'Keuangan'], ['/dokumentasi', 'Dokumentasi'], ['/pelanggaran', 'Pelaporan'], ['/catatan-khusus', 'Catatan Khusus'], ['/iklan', 'UMKM Usaha Warga Ciutara'], ['/kritik-saran', 'Kritik dan Saran']]
 function Layout() {
   const [open, setOpen] = useState(false)
   const { uid } = useAuth()
