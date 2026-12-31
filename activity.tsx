@@ -78,9 +78,13 @@ export function ActivityAdmin() {
       description:String(f.get('description')||''), status:String(f.get('status')), ...(editing?{}:{created_by:uid}) }
     setBusy(true)
     try {
-      const r = editing ? await sb.from('activities').update(row).eq('id',editing.id) : await sb.from('activities').insert(row)
-      if (r.error) { setMessage('Gagal menyimpan: '+r.error.message); return }
-      setMessage('Data kegiatan berhasil disimpan.'); setEditing(null); form.reset(); await load()
+      const r = editing
+        ? await sb.from('activities').update(row).eq('id',editing.id).select('id,status').maybeSingle()
+        : await sb.from('activities').insert(row).select('id,status').maybeSingle()
+      if (r.error) { setMessage('Gagal menyimpan kegiatan: '+r.error.message); return }
+      if (!r.data) { setMessage('Perubahan tidak tersimpan: database tidak mengembalikan kegiatan yang diperbarui. Periksa akun dan hak akses Admin RW, lalu coba lagi.'); return }
+      setMessage(`Kegiatan berhasil disimpan dengan status: ${r.data.status==='published'?'Dipublikasikan':r.data.status==='completed'?'Selesai':'Draft'}.`)
+      setEditing(null); form.reset(); await load()
     } catch (e) {
       setMessage(`Gagal menyimpan kegiatan: ${e instanceof Error ? e.message : String(e)}`)
     } finally {
