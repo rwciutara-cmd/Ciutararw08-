@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { sb } from './lib'
+import { appUrl, sb } from './lib'
 import { useAuth } from './auth'
 
 type VideoPost = {
