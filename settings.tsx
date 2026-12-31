@@ -55,7 +55,8 @@ export function OwnerSettings() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [passwordMsg, setPasswordMsg] = useState('')
   const [passwordBusy, setPasswordBusy] = useState(false)
-  const allowed = roles.some(r => r.role === 'super_owner' || r.role === 'admin_rw')
+  const isSuperOwner = roles.some(r => r.role === 'super_owner')
+  const allowed = isSuperOwner || roles.some(r => r.role === 'admin_rw')
 
   useEffect(() => {
     if (!sb || !allowed) return
@@ -112,7 +113,7 @@ export function OwnerSettings() {
   return <div className="grid gap-4">
     <section className="card grid gap-3">
       <h2>Kontak dan lokasi website</h2>
-      <p className="text-sm text-slate-600">Hanya Super Owner yang dapat mengubah informasi yang tampil kepada warga.</p>
+      <p className="text-sm text-slate-600">Admin RW dan Super Owner dapat mengubah identitas website.</p>
       <form className="grid gap-2" onSubmit={save}>
         <label className="grid gap-1 text-sm">Nama narahubung
           <input className="inp" required maxLength={100} value={settings.contact_name} onChange={e => setSettings(s => ({...s, contact_name:e.target.value}))}/>
@@ -129,7 +130,7 @@ export function OwnerSettings() {
       {msg && <p role="status" className="text-sm">{msg}</p>}
     </section>
 
-    <section className="card grid gap-3">
+    {isSuperOwner && <section className="card grid gap-3">
       <h2>Keamanan akun Super Owner</h2>
       <p className="text-sm text-slate-600">Email pemilik: <b>rwciutara@gmail.com</b>. Kata sandi dapat diganti kapan saja setelah login. Gunakan kata sandi unik minimal 12 karakter dan jangan bagikan kepada siapa pun.</p>
       <form className="grid gap-2" onSubmit={changePassword}>
@@ -142,6 +143,6 @@ export function OwnerSettings() {
         <button className="btn" disabled={passwordBusy}>{passwordBusy ? 'Memproses…' : 'Ganti kata sandi'}</button>
       </form>
       {passwordMsg && <p role="status" className="text-sm">{passwordMsg}</p>}
-    </section>
+    </section>}
   </div>
 }
