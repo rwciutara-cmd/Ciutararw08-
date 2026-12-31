@@ -27,11 +27,18 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: Build APK
         working-directory: android
-        run: gradle assembleDebug
+        run: gradle --no-daemon clean assembleDebug
+      - name: Verify APK package and signature
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner" verify --verbose "$APK"
+          unzip -t "$APK"
+          ls -lh "$APK"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: warga-rw08-ciutara-apk
+          name: warga-rw08-ciutara-apk-android12-v1.0.1
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
