@@ -74,7 +74,7 @@ function Layout() {
     <footer className="bg-navy p-4 text-center text-sm text-white">
       <p><Link to="/tentang">Tentang</Link> · <Link to="/tata-tertib">Tata Tertib</Link> · <Link to="/privasi">Privasi</Link> · <Link to="/catatan-khusus">Catatan Khusus</Link></p>
       <p className="opacity-70">Kampung Ciutara, Desa Pondokkaso Landeuh, Kecamatan Parungkuda, Kabupaten Sukabumi</p>
-      <div className="mx-auto mt-3 max-w-xl text-left"><ContactPublic /></div>
+      <div className="mx-auto mt-3 w-full max-w-xl text-center"><ContactPublic /></div>
     </footer>
   </div>
 }
