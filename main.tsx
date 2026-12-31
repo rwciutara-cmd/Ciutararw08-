@@ -9,7 +9,8 @@ import { Akun } from './account'
 import { Admin, Owner } from './admin'
 import { ContactPublic } from './settings'
 import { ActivityFinancePublic, ActivityPublic } from './activity'
-import { Iklan } from './iklan'\nimport { KritikSaran } from './kritik-saran'
+import { Iklan } from './iklan'
+import { KritikSaran } from './kritik-saran'
 const MENU = [['/', 'Beranda'], ['/profil', 'Profil RW'], ['/kegiatan', 'Kegiatan'], ['/phbn', 'PHBN'], ['/phbi', 'PHBI'], ['/informasi', 'Informasi'], ['/kebersihan', 'Kebersihan'], ['/dkm', 'DKM'], ['/pemuda', 'Pemuda'], ['/pembangunan', 'Pembangunan'], ['/keuangan', 'Keuangan'], ['/dokumentasi', 'Dokumentasi'], ['/pelanggaran', 'Pelaporan'], ['/catatan-khusus', 'Catatan Khusus'], ['/iklan', 'UMKM Usaha Warga Ciutara'], ['/kritik-saran', 'Kritik dan Saran']
 function Layout() {
   const [open, setOpen] = useState(false)
@@ -67,7 +68,8 @@ function Layout() {
         <Route path="/tata-tertib" element={<Tertib />} />
         <Route path="/privasi" element={<Privasi />} />
         <Route path="/catatan-khusus" element={<CatatanKhusus />} />
-        <Route path="/iklan" element={<Iklan />} />\n        <Route path="/kritik-saran" element={<KritikSaran />} />
+        <Route path="/iklan" element={<Iklan />} />
+        <Route path="/kritik-saran" element={<KritikSaran />} />
 <Route path="*" element={<p>Halaman tidak ditemukan.</p>} />
       </Routes>
     </main>
