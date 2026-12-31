@@ -74,7 +74,7 @@ export function ActivityAdmin() {
     const form = e.currentTarget
     const f = new FormData(form)
     const row = { title:String(f.get('title')), category:String(f.get('category')), organizer:String(f.get('organizer')||'')||null,
-      rt:f.get('rt')?Number(f.get('rt')):null, event_date:String(f.get('event_date')), location:String(f.get('location')||'')||null,
+      rt:String(f.get('rt')||'')||null, event_date:String(f.get('event_date')), location:String(f.get('location')||'')||null,
       description:String(f.get('description')||''), status:String(f.get('status')), ...(editing?{}:{created_by:uid}) }
     setBusy(true)
     try {
@@ -214,7 +214,7 @@ function printReport() {
       <label>Tanggal kegiatan<input className="inp" type="date" name="event_date" required defaultValue={editing?.event_date??today()} /></label>
       <label>Lokasi<input className="inp" name="location" defaultValue={editing?.location??''} /></label>
       <label>Keterangan<textarea className="inp" name="description" rows={3} defaultValue={editing?.description??''} /></label>
-      <label>Status<select className="inp" name="status" defaultValue={editing?.status??'draft'}><option value="draft">Draft (belum tampil ke publik)</option><option value="published">Publikasikan</option><option value="completed">Selesai</option></select></label>
+      <label>Status<select className="inp" name="status" defaultValue={editing?.status??'published'}><option value="draft">Draft (belum tampil ke publik)</option><option value="published">Publikasikan</option><option value="completed">Selesai</option></select></label>
       <div className="flex flex-wrap gap-2"><button className="btn" disabled={busy}>{editing?'Simpan perubahan':'Simpan kegiatan'}</button>{editing&&<button type="button" className="btn-alt" onClick={()=>setEditing(null)}>Batal</button>}</div>
     </form>}
     <div className="card grid gap-2"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">Daftar kegiatan</h3><select className="inp max-w-48" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Semua status</option><option value="draft">Draft</option><option value="published">Dipublikasikan</option><option value="completed">Selesai</option></select></div>
