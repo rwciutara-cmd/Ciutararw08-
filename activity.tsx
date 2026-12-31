@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { sb, tgl } from './lib'
 import { useAuth } from './auth'
 
-type Activity = { id: string; title: string; category: string; organizer: string | null; rt: number | null; event_date: string; location: string | null; description: string; status: string; created_at: string }
+type Activity = { id: string; title: string; category: string; organizer: string | null; rt: string | null; event_date: string; location: string | null; description: string; status: string; created_at: string }
 type Tx = { id: string; activity_id: string; transaction_date: string; direction: 'income'|'expense'; description: string; source_or_vendor: string | null; amount: number; proof_url: string | null }
 type Photo = { id: string; activity_id: string; image_url: string; caption: string | null; created_at: string }
 const PHOTO_BUCKET = 'activity-media'
