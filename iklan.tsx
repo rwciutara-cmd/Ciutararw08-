@@ -126,7 +126,16 @@ export function UmkmAdmin() {
   async function hapus(u: Usaha) {
     if (!confirm(`Hapus usaha "${u.nama_usaha}"?`)) return
     const r = await sb!.from('umkm_usaha').delete().eq('id', u.id)
-    setMsg(r.error?.message ?? 'Usaha dihapus.')
+    if (r.error) { setMsg('Usaha belum berhasil dihapus: ' + r.error.message); return }
+    if (u.foto_url) {
+      const marker = '/storage/v1/object/public/umkm-media/'
+      const pos = u.foto_url.indexOf(marker)
+      if (pos >= 0) {
+        const path = decodeURIComponent(u.foto_url.slice(pos + marker.length))
+        const removed = await sb!.storage.from('umkm-media').remove([path])
+        setMsg(removed.error ? 'Postingan sudah dihapus. File foto di penyimpanan perlu diperiksa admin.' : 'Postingan dan foto berhasil dihapus.')
+      } else setMsg('Postingan berhasil dihapus.')
+    } else setMsg('Postingan berhasil dihapus.')
     setTick(x => x + 1)
   }
   return <section className="grid gap-3">
