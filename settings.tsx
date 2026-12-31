@@ -35,13 +35,20 @@ export function useSiteSettings() {
 export function ContactPublic() {
   const settings = useSiteSettings()
   const wa = settings.contact_phone.replace(/\D/g, '').replace(/^0/, '62')
-  return <section className="grid gap-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-    <h2>Kontak Pengurus RW 08</h2>
-    <p className="text-sm">Narahubung: <b>{settings.contact_name}</b></p>
-    <p className="text-sm">{settings.contact_phone}</p>
-    <div className="flex flex-wrap gap-2">
-      <a className="btn" href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer">Hubungi via WhatsApp</a>
-      <a className="btn-alt" href={settings.maps_url} target="_blank" rel="noreferrer">Petunjuk Google Maps</a>
+  const links = [
+    { label: 'WhatsApp', href: `https://wa.me/${wa}`, icon: '◉' },
+    { label: 'Lokasi', href: settings.maps_url, icon: '⌖' },
+    { label: 'Facebook', href: 'https://www.facebook.com/ciuatararw08', icon: 'f' },
+    { label: 'Website', href: 'https://rwciutara-cmd.github.io/Ciutararw08-/', icon: '◎' }
+  ]
+  return <section className="grid gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+    <h2 className="font-semibold">Kontak Pengurus RW 08</h2>
+    <p className="text-xs text-slate-600">{settings.contact_name} · {settings.contact_phone}</p>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      {links.map(link => <a key={link.label} href={link.href} target="_blank" rel="noreferrer" aria-label={link.label} title={link.label} className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 hover:text-green-700">
+        <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-sm font-bold">{link.icon}</span>
+        {link.label}
+      </a>)}
     </div>
   </section>
 }
