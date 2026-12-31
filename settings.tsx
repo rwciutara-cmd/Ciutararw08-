@@ -50,6 +50,7 @@ export function ContactPublic() {
       </a>)}
     </div>
   </section>
+}
 
 export function OwnerSettings() {
   const { roles } = useAuth()
