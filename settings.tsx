@@ -34,24 +34,22 @@ export function useSiteSettings() {
 
 export function ContactPublic() {
   const settings = useSiteSettings()
-  const wa = settings.contact_phone.replace(/\D/g, '').replace(/^0/, '62')
+  const wa = settings.contact_phone.replace(/\\D/g, '').replace(/^0/, '62')
   const links = [
-    { label: 'WhatsApp', href: `https://wa.me/${wa}`, icon: '◉' },
+    { label: 'WhatsApp', href: `https://wa.me/${wa}`, icon: '☏' },
     { label: 'Lokasi', href: settings.maps_url, icon: '⌖' },
-    { label: 'Facebook', href: 'https://www.facebook.com/ciuatararw08', icon: 'f' },
-    { label: 'Website', href: 'https://rwciutara-cmd.github.io/Ciutararw08-/', icon: '◎' }
+    { label: 'Email', href: 'mailto:rwciutara@gmail.com', icon: '@' }
   ]
-  return <section className="grid gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-    <h2 className="font-semibold">Kontak Pengurus RW 08</h2>
+  return <section className="mx-auto grid w-full max-w-sm gap-1.5 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm">
+    <h2 className="text-sm font-semibold">Kontak Pengurus RW 08</h2>
     <p className="text-xs text-slate-600">{settings.contact_name} · {settings.contact_phone}</p>
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      {links.map(link => <a key={link.label} href={link.href} target="_blank" rel="noreferrer" aria-label={link.label} title={link.label} className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 hover:text-green-700">
-        <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-sm font-bold">{link.icon}</span>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
+      {links.map(link => <a key={link.label} href={link.href} target={link.label === 'Email' ? undefined : '_blank'} rel="noreferrer" aria-label={link.label} title={link.label} className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-green-700">
+        <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-xs font-bold">{link.icon}</span>
         {link.label}
       </a>)}
     </div>
   </section>
-}
 
 export function OwnerSettings() {
   const { roles } = useAuth()
