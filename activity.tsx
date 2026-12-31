@@ -236,7 +236,7 @@ function printReport() {
   </section>
 }
 
-export function ActivityPublic() {
+export function ActivityPublic({ limit = 100, heading = true }: { limit?: number; heading?: boolean }) {
   const [rows,setRows]=useState<Activity[]>([])
   const [pics,setPics]=useState<Record<string,Photo[]>>({})
   const [totals,setTotals]=useState<Record<string,{income:number;expense:number}>>({})
@@ -245,7 +245,7 @@ export function ActivityPublic() {
     let active = true
     if(!sb){setErr('Supabase belum dikonfigurasi.');return}
     void (async()=>{
-      const r=await sb.from('activities').select('*').in('status',['published','completed']).order('event_date',{ascending:false}).limit(100)
+      const r=await sb.from('activities').select('*').in('status',['published','completed']).order('event_date',{ascending:false}).limit(limit)
       if(r.error){if(active)setErr(`Gagal memuat kegiatan: ${r.error.message}`);return}
       const activities=(r.data??[]) as Activity[]
       if(!active)return
@@ -275,8 +275,8 @@ export function ActivityPublic() {
       }
     })().catch(e=>{if(active)setErr(e instanceof Error?e.message:String(e))})
     return ()=>{active=false}
-  },[])
-  return <section className="grid gap-3"><div><h1>Arsip Kegiatan RW 08</h1><p className="text-sm text-slate-600">Dokumentasi kegiatan warga Kampung Ciutara.</p></div>{err&&<p role="alert">{err}</p>}
+  },[limit])
+  return <section className="grid gap-3">{heading&&<div><h1>Arsip Kegiatan RW 08</h1><p className="text-sm text-slate-600">Dokumentasi kegiatan warga Kampung Ciutara.</p></div>}{err&&<p role="alert">{err}</p>}
     {rows.map(a=><article className="card grid gap-2" key={a.id}><p className="text-xs font-semibold text-daun">{a.category} · {a.event_date}{a.rt?` · RT ${a.rt}`:''}</p><h2>{a.title}</h2><p className="text-sm">{a.description}</p>{a.location&&<p className="text-sm">Lokasi: {a.location}</p>}<div className="grid grid-cols-3 gap-2 text-xs"><div className="rounded bg-green-50 p-2">Pemasukan<br/><b>{money(totals[a.id]?.income??0)}</b></div><div className="rounded bg-red-50 p-2">Pengeluaran<br/><b>{money(totals[a.id]?.expense??0)}</b></div><div className="rounded bg-slate-100 p-2">Saldo<br/><b>{money((totals[a.id]?.income??0)-(totals[a.id]?.expense??0))}</b></div></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(pics[a.id]??[]).map(p=><a key={p.id} href={p.image_url} target="_blank" rel="noreferrer"><img src={p.image_url} alt={p.caption??a.title} className="h-32 w-full rounded-lg object-cover"/><small>{p.caption}</small></a>)}</div></article>)}
     {!rows.length&&!err&&<p className="card">Belum ada kegiatan yang dipublikasikan.</p>}
   </section>
