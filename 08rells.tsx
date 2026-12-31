@@ -68,6 +68,7 @@ export function Rells() {
 
   async function upload(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    const form = e.currentTarget
     if (!sb || !uid || !approved || !profile) return
     if (!video) return setMessage('Pilih video terlebih dahulu.')
     if (!VIDEO_TYPES.includes(video.type)) return setMessage('Format video harus MP4, WEBM, atau MOV.')
@@ -92,7 +93,7 @@ export function Rells() {
       return setMessage('Posting gagal disimpan: ' + inserted.error.message)
     }
     setVideo(null); setCaption('')
-    e.currentTarget.reset()
+    form.reset()
     setSending(false)
     setMessage('Video berhasil diposting di 08Rells.')
     await loadFeed()
