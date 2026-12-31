@@ -73,26 +73,67 @@ export function ActivityAdmin() {
     setMessage('Transaksi berhasil dicatat.'); form.reset(); await loadDetails(selected)
   }
   async function uploadPhotos(e:FormEvent<HTMLFormElement>) {
-    e.preventDefault(); if (!sb || !uid || !selected) return
-    const form=e.currentTarget, f=new FormData(form), files=f.getAll('photos').filter(x=>x instanceof File && x.size>0) as File[]
-    if (!files.length) { setMessage('Pilih minimal satu foto.'); return }
-    setBusy(true)
-    for (const file of files) {
-      if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>10*1024*1024) { setMessage('Foto harus JPG, PNG, atau WebP maksimal 10 MB.'); continue }
-      const path=`${selected}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`
-      const up=await sb.storage.from('activity-media').upload(path,file,{upsert:false,contentType:file.type})
-      if (up.error) { setMessage('Upload gagal: '+up.error.message); continue }
-      const url=sb.storage.from('activity-media').getPublicUrl(path).data.publicUrl
-      const caption=String(f.get('caption')||'')
-      const ins=await sb.from('activity_photos').insert({activity_id:selected,image_url:url,caption,uploaded_by:uid})
-      if (ins.error) setMessage('Foto terunggah tetapi metadata gagal disimpan: '+ins.error.message)
-    }
-    setBusy(false); setMessage('Proses upload foto selesai.'); form.reset(); await loadDetails(selected)
+  e.preventDefault()
+  if (!sb || !uid || !selected) return
+
+  const form = e.currentTarget
+  const f = new FormData(form)
+  const files = f.getAll('photos').filter(
+    x => x instanceof File && x.size > 0
+  ) as File[]
+
+  if (!files.length) {
+    setMessage('Pilih minimal satu foto.')
+    return
   }
-  async function removeTx(id:string) {
-    if (!sb || !confirm('Hapus transaksi ini?')) return
-    const r=await sb.from('activity_transactions').delete().eq('id',id)
-    setMessage(r.error?.message??'Transaksi dihapus.'); await loadDetails(selected)
+
+  setBusy(true)
+  let berhasil = 0
+  const gagal: string[] = []
+
+  for (const file of files) {
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 10*1024*1024) {
+      gagal.push(`${file.name}: format atau ukuran tidak sesuai.`)
+      continue
+    }
+
+    const path = `${selected}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`
+    const up = await sb.storage.from('activity-media').upload(path,file,{
+      upsert:false,
+      contentType:file.type
+    })
+
+    if (up.error) {
+      gagal.push(`${file.name}: ${up.error.message}`)
+      continue
+    }
+
+    const url = sb.storage.from('activity-media').getPublicUrl(path).data.publicUrl
+    const ins = await sb.from('activity_photos').insert({
+      activity_id:selected,
+      image_url:url,
+      caption:String(f.get('caption')||''),
+      uploaded_by:uid
+    })
+
+    if (ins.error) {
+      gagal.push(`${file.name}: ${ins.error.message}`)
+      continue
+    }
+
+    berhasil++
+  }
+
+  setBusy(false)
+  setMessage(
+    gagal.length
+      ? `Berhasil: ${berhasil}. Gagal: ${gagal.join(' | ')}`
+      : `Berhasil mengunggah ${berhasil} foto.`
+  )
+
+  await loadDetails(selected)
+  if (berhasil > 0) form.reset()
+}
   }
   async function removePhoto(p:Photo) {
     if (!sb || !confirm('Hapus foto dokumentasi ini?')) return
