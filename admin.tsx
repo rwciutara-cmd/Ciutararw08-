@@ -7,7 +7,7 @@ import { ServiceScheduleAdmin } from './service'
 import { OwnerSettings } from './settings'
 import { DataKK } from './data-kk'
 import { ActivityAdmin } from './activity'
-import { UmkmAdmin } from './iklan'
+import { UmkmAdmin } from './iklan'\nimport { KritikSaranAdmin } from './kritik-saran'
 
 function useRows<T>(table: string, order: string, limit = 500) {
   const [rows, setRows] = useState<T[]>([]); const [n, setN] = useState(0); const [error, setError] = useState(''); const [loading, setLoading] = useState(!!sb)
@@ -54,7 +54,7 @@ export function Admin() {
     {(rw || rtSaya) && <Warga bolehUbah={rw} />}
     {boleh.length > 0 && <Konten sections={boleh} rw={rw} rtSaya={rtSaya} uid={uid!} />}
     <ActivityAdmin />
-    <UmkmAdmin />
+    <UmkmAdmin />\n    <KritikSaranAdmin />
   </div>
 }
 
