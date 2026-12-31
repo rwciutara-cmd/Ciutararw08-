@@ -1,0 +1,227 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { sb } from './lib'
+import { useAuth } from './auth'
+
+type VideoPost = {
+  id: string
+  author_id: string
+  author_name: string
+  caption: string
+  media_path: string
+  created_at: string
+}
+type VideoComment = {
+  id: string
+  post_id: string
+  author_id: string
+  author_name: string
+  isi: string
+  created_at: string
+}
+type VideoLike = { id: string; post_id: string; user_id: string }
+
+const MAX_VIDEO = 50 * 1024 * 1024
+const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v']
+
+export function Rells() {
+  const { uid, profile, roles, loading: authLoading } = useAuth()
+  const [posts, setPosts] = useState<VideoPost[]>([])
+  const [comments, setComments] = useState<VideoComment[]>([])
+  const [likes, setLikes] = useState<VideoLike[]>([])
+  const [loading, setLoading] = useState(true)
+  const [sending, setSending] = useState(false)
+  const [video, setVideo] = useState<File | null>(null)
+  const [caption, setCaption] = useState('')
+  const [message, setMessage] = useState('')
+  const [commentText, setCommentText] = useState<Record<string, string>>({})
+  const [commentMessage, setCommentMessage] = useState<Record<string, string>>({})
+  const isRw = roles.some(r => r.role === 'super_owner' || r.role === 'admin_rw')
+  const approved = !!uid && profile?.status === 'approved'
+
+  async function loadFeed() {
+    if (!sb) { setLoading(false); return }
+    setLoading(true)
+    const [p, c, l] = await Promise.all([
+      sb.from('rells_posts').select('*').order('created_at', { ascending: false }),
+      sb.from('rells_comments').select('*').order('created_at', { ascending: true }),
+      sb.from('rells_likes').select('id,post_id,user_id')
+    ])
+    setPosts((p.data ?? []) as VideoPost[])
+    setComments((c.data ?? []) as VideoComment[])
+    setLikes((l.data ?? []) as VideoLike[])
+    setMessage(p.error?.message || c.error?.message || l.error?.message || '')
+    setLoading(false)
+  }
+
+  useEffect(() => { void loadFeed() }, [])
+
+  async function loginGoogle() {
+    if (!sb) return
+    setMessage('')
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + (import.meta.env.BASE_URL + '08rells').replace(/\/+/g, '/') }
+    })
+    if (error) setMessage('Login Google gagal: ' + error.message)
+  }
+
+  async function upload(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!sb || !uid || !approved || !profile) return
+    if (!video) return setMessage('Pilih video terlebih dahulu.')
+    if (!VIDEO_TYPES.includes(video.type)) return setMessage('Format video harus MP4, WEBM, atau MOV.')
+    if (video.size > MAX_VIDEO) return setMessage('Ukuran video maksimal 50 MB.')
+    setSending(true); setMessage('')
+    const ext = video.name.split('.').pop()?.toLowerCase() || 'mp4'
+    const path = uid + '/' + crypto.randomUUID() + '.' + ext
+    const uploaded = await sb.storage.from('08rells-media').upload(path, video, { contentType: video.type, upsert: false })
+    if (uploaded.error) {
+      setSending(false)
+      return setMessage('Video gagal diunggah: ' + uploaded.error.message)
+    }
+    const inserted = await sb.from('rells_posts').insert({
+      author_id: uid,
+      author_name: profile.full_name || 'Warga Ciutara',
+      caption: caption.trim(),
+      media_path: path
+    })
+    if (inserted.error) {
+      await sb.storage.from('08rells-media').remove([path])
+      setSending(false)
+      return setMessage('Posting gagal disimpan: ' + inserted.error.message)
+    }
+    setVideo(null); setCaption('')
+    e.currentTarget.reset()
+    setSending(false)
+    setMessage('Video berhasil diposting di 08Rells.')
+    await loadFeed()
+  }
+
+  async function toggleLike(post: VideoPost) {
+    if (!sb || !uid || !approved) return
+    const existing = likes.find(x => x.post_id === post.id && x.user_id === uid)
+    const result = existing
+      ? await sb.from('rells_likes').delete().eq('id', existing.id)
+      : await sb.from('rells_likes').insert({ post_id: post.id, user_id: uid })
+    if (result.error) return setCommentMessage(p => ({ ...p, [post.id]: 'Suka belum berhasil disimpan: ' + result.error.message }))
+    const refreshed = await sb.from('rells_likes').select('id,post_id,user_id')
+    setLikes((refreshed.data ?? []) as VideoLike[])
+  }
+
+  async function sendComment(e: FormEvent<HTMLFormElement>, post: VideoPost) {
+    e.preventDefault()
+    if (!sb || !uid || !approved || !profile) return
+    const isi = (commentText[post.id] || '').trim()
+    if (!isi) return
+    const result = await sb.from('rells_comments').insert({
+      post_id: post.id, author_id: uid,
+      author_name: profile.full_name || 'Warga Ciutara', isi
+    })
+    if (result.error) return setCommentMessage(p => ({ ...p, [post.id]: 'Komentar gagal dikirim: ' + result.error.message }))
+    setCommentText(p => ({ ...p, [post.id]: '' }))
+    setCommentMessage(p => ({ ...p, [post.id]: 'Komentar terkirim.' }))
+    const refreshed = await sb.from('rells_comments').select('*').eq('post_id', post.id).order('created_at', { ascending: true })
+    setComments(p => [...p.filter(x => x.post_id !== post.id), ...((refreshed.data ?? []) as VideoComment[])])
+  }
+
+  async function deletePost(post: VideoPost) {
+    if (!sb || !confirm('Hapus video ini dari 08Rells?')) return
+    const result = await sb.from('rells_posts').delete().eq('id', post.id)
+    if (result.error) return setMessage('Video gagal dihapus: ' + result.error.message)
+    const removed = await sb.storage.from('08rells-media').remove([post.media_path])
+    setPosts(p => p.filter(x => x.id !== post.id))
+    setComments(p => p.filter(x => x.post_id !== post.id))
+    setLikes(p => p.filter(x => x.post_id !== post.id))
+    setMessage(removed.error ? 'Postingan terhapus, tetapi file video perlu dibersihkan Admin.' : 'Video berhasil dihapus.')
+  }
+
+  async function deleteComment(comment: VideoComment) {
+    if (!sb || !confirm('Hapus komentar ini?')) return
+    const result = await sb.from('rells_comments').delete().eq('id', comment.id)
+    if (result.error) return setMessage('Komentar gagal dihapus: ' + result.error.message)
+    setComments(p => p.filter(x => x.id !== comment.id))
+  }
+
+  if (!sb) return <p className="card">Layanan 08Rells belum terhubung ke database.</p>
+
+  return <section className="mx-auto grid max-w-3xl gap-5">
+    <header className="rounded-2xl bg-navy p-5 text-white">
+      <p className="text-sm font-semibold text-green-300">VIDEO WARGA KAMPUNG CIUTARA</p>
+      <h1 className="mt-1 text-3xl font-bold">08Rells</h1>
+      <p className="mt-2 text-sm text-white/85">Tempat berbagi video kegiatan, cerita, dan momen warga. Saling menghargai dan gunakan dengan bijak.</p>
+    </header>
+
+    {!authLoading && !uid && <div className="card grid gap-3">
+      <h2 className="text-lg font-bold">Masuk untuk ikut berpartisipasi</h2>
+      <p className="text-sm text-slate-600">Login Google ini khusus untuk 08Rells. Tidak mengubah sistem login halaman website lainnya.</p>
+      <button className="btn" type="button" onClick={() => void loginGoogle()}>Masuk dengan Google</button>
+    </div>}
+
+    {uid && !approved && <div className="card grid gap-2">
+      <h2 className="font-bold">Akun menunggu persetujuan</h2>
+      <p className="text-sm text-slate-600">Akun Google sudah masuk, tetapi warga perlu melengkapi nama dan RT di halaman Akun. Setelah itu Admin RW menyetujui akun sebelum warga dapat mengunggah video, memberi suka, dan berkomentar.</p>
+      <Link className="btn-alt w-fit" to="/akun">Lengkapi profil warga</Link>
+      <p className="text-xs text-slate-500">Status saat ini: {profile?.status === 'approved' ? 'Disetujui' : profile?.status === 'rejected' ? 'Ditolak' : profile?.status === 'disabled' ? 'Dinonaktifkan' : 'Menunggu persetujuan'}</p>
+    </div>}
+
+    {approved && <form className="card grid gap-3" onSubmit={upload}>
+      <h2 className="text-lg font-bold">Bagikan video Anda</h2>
+      <label className="grid gap-1 text-sm font-medium">Pilih video
+        <input className="inp" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" required onChange={e => setVideo(e.target.files?.[0] ?? null)} />
+        <span className="text-xs font-normal text-slate-500">MP4, WEBM, atau MOV · maksimal 50 MB.</span>
+      </label>
+      {video && <p className="text-xs text-slate-600">{video.name} · {(video.size / (1024 * 1024)).toFixed(1)} MB</p>}
+      <label className="grid gap-1 text-sm font-medium">Keterangan video
+        <textarea className="inp" rows={3} maxLength={5000} value={caption} onChange={e => setCaption(e.target.value)} placeholder="Ceritakan video ini..." />
+      </label>
+      <button className="btn" disabled={sending}>{sending ? 'Mengunggah video…' : 'Posting video'}</button>
+    </form>}
+
+    {message && <p role="status" className="card text-sm">{message}</p>}
+    <div className="grid gap-3">
+      <div><h2 className="text-xl font-bold">Video Warga</h2><p className="text-sm text-slate-600">Video terbaru tampil lebih dahulu.</p></div>
+      {loading && <p className="text-sm text-slate-500">Memuat video…</p>}
+      {!loading && posts.length === 0 && <p className="card text-sm text-slate-500">Belum ada video. Jadilah warga pertama yang berbagi!</p>}
+      {posts.map(post => {
+        const videoUrl = sb!.storage.from('08rells-media').getPublicUrl(post.media_path).data.publicUrl
+        const postComments = comments.filter(x => x.post_id === post.id)
+        const likeCount = likes.filter(x => x.post_id === post.id).length
+        const liked = !!uid && likes.some(x => x.post_id === post.id && x.user_id === uid)
+        const canDelete = isRw || post.author_id === uid
+        return <article key={post.id} className="card grid gap-0 overflow-hidden p-0">
+          <video className="max-h-[560px] w-full bg-black" controls playsInline preload="metadata" src={videoUrl}>
+            Browser Anda tidak mendukung pemutar video.
+          </video>
+          <div className="grid gap-3 p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div><p className="font-semibold">{post.author_name || 'Warga Ciutara'}</p><p className="text-xs text-slate-500">{new Date(post.created_at).toLocaleString('id-ID')}</p></div>
+              {canDelete && <button type="button" className="text-sm font-semibold text-red-700" onClick={() => void deletePost(post)}>Hapus video</button>}
+            </div>
+            {post.caption && <p className="whitespace-pre-line text-sm">{post.caption}</p>}
+            <div className="flex items-center justify-between border-y py-2 text-sm text-slate-600">
+              <span>👍 {likeCount} suka</span><span>{postComments.length} komentar</span>
+            </div>
+            {approved
+              ? <button type="button" className={`btn-alt w-full ${liked ? 'border-blue-300 text-blue-700' : ''}`} onClick={() => void toggleLike(post)}>{liked ? '👍 Disukai · Batal suka' : '👍 Suka'}</button>
+              : <p className="text-xs text-slate-500">Login dan persetujuan akun diperlukan untuk memberi suka atau komentar.</p>}
+            <div className="grid gap-2">
+              <h3 className="text-sm font-semibold">Komentar</h3>
+              {postComments.map(comment => <div key={comment.id} className="rounded-lg bg-slate-50 p-3 text-sm">
+                <div className="flex items-center justify-between gap-2"><b>{comment.author_name}</b>{isRw && <button type="button" className="text-xs text-red-700" onClick={() => void deleteComment(comment)}>Hapus</button>}</div>
+                <p className="mt-1 whitespace-pre-line">{comment.isi}</p>
+                <span className="text-xs text-slate-400">{new Date(comment.created_at).toLocaleString('id-ID')}</span>
+              </div>)}
+              {!postComments.length && <p className="text-xs text-slate-500">Belum ada komentar.</p>}
+              {approved && <form className="grid gap-2" onSubmit={e => void sendComment(e, post)}>
+                <textarea className="inp" rows={2} maxLength={1000} value={commentText[post.id] || ''} onChange={e => setCommentText(p => ({ ...p, [post.id]: e.target.value }))} placeholder="Tulis komentar..." required />
+                <button className="btn-alt w-fit" type="submit">Kirim komentar</button>
+              </form>}
+              {commentMessage[post.id] && <p role="status" className="text-xs text-slate-600">{commentMessage[post.id]}</p>}
+            </div>
+          </div>
+        </article>
+      })}
+    </div>
+  </section>
+}
