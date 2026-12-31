@@ -8,7 +8,7 @@ import { Beranda, Halaman, Profil, Tentang, Tertib, Privasi, CatatanKhusus } fro
 import { Akun } from './account'
 import { Admin, Owner } from './admin'
 import { ContactPublic } from './settings'
-import { ActivityPublic } from './activity'
+import { ActivityFinancePublic, ActivityPublic } from './activity'
 import { Iklan } from './iklan'
 const MENU = [['/', 'Beranda'], ['/profil', 'Profil RW'], ['/kegiatan', 'Kegiatan'], ['/phbn', 'PHBN'], ['/phbi', 'PHBI'], ['/informasi', 'Informasi'], ['/kebersihan', 'Kebersihan'], ['/dkm', 'DKM'], ['/pemuda', 'Pemuda'], ['/pembangunan', 'Pembangunan'], ['/keuangan', 'Keuangan'], ['/dokumentasi', 'Dokumentasi'], ['/pelanggaran', 'Pelaporan'], ['/catatan-khusus', 'Catatan Khusus'], ['/iklan', 'Iklan Usaha']]
 function Layout() {
@@ -57,7 +57,7 @@ function Layout() {
         <Route path="/dkm" element={<Halaman judul="DKM" sections={['dkm', 'phbi']} />} />
         <Route path="/pemuda" element={<Halaman judul="Pemuda" sections={['pemuda']} />} />
         <Route path="/pembangunan" element={<Halaman judul="Pembangunan" sections={['pembangunan']} />} />
-        <Route path="/keuangan" element={<Halaman judul="Informasi Keuangan" sections={['keuangan']} />} />
+        <Route path="/keuangan" element={<ActivityFinancePublic />} />
         <Route path="/dokumentasi" element={<ActivityPublic />} />
         <Route path="/pelanggaran" element={<Halaman judul="Pelaporan Pelanggaran" sections={['pelanggaran']} />} />
         <Route path="/akun" element={<Akun />} />
