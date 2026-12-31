@@ -48,27 +48,37 @@ export function Akun() {
   async function ownerLogin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setBusy(true); setMsg('')
-    const { error } = await sb!.auth.signInWithPassword({ email: OWNER_EMAIL, password: ownerPassword })
-    setBusy(false)
-    if (error) setMsg('Login pemilik gagal. Periksa kata sandi atau gunakan fitur lupa kata sandi.')
-    setOwnerPassword('')
+    try {
+      const { error } = await sb!.auth.signInWithPassword({ email: OWNER_EMAIL, password: ownerPassword })
+      if (error) setMsg('Login pemilik gagal. Periksa kata sandi atau gunakan fitur lupa kata sandi.')
+    } catch {
+      setMsg('Login pemilik gagal karena koneksi bermasalah. Coba lagi.')
+    } finally {
+      setBusy(false)
+      setOwnerPassword('')
+    }
   }
 
   async function resetOwnerPassword() {
     setBusy(true); setMsg('')
-    const { error } = await sb!.auth.resetPasswordForEmail(OWNER_EMAIL, {
-      redirectTo: `${window.location.origin}${appUrl('akun')}?reset=1`
-    })
-    setBusy(false)
-    if (error) setMsg(`Permintaan reset gagal: ${error.message}`)
-    else { setRecoverySent(true); setMsg('Tautan reset kata sandi dikirim jika email terdaftar. Periksa kotak masuk dan folder spam.') }
+    try {
+      const { error } = await sb!.auth.resetPasswordForEmail(OWNER_EMAIL, {
+        redirectTo: `${window.location.origin}${appUrl('akun')}?reset=1`
+      })
+      if (error) setMsg(`Permintaan reset gagal: ${error.message}`)
+      else { setRecoverySent(true); setMsg('Tautan reset kata sandi dikirim jika email terdaftar. Periksa kotak masuk dan folder spam.') }
+    } catch {
+      setMsg('Permintaan reset gagal karena koneksi bermasalah. Coba lagi.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   if (!uid) return <div className="grid gap-4">
     <div className="card grid gap-3">
       <h1>Masuk Warga dan Admin</h1>
       <p className="text-sm text-slate-600">Warga dan admin masuk menggunakan akun Google. Hak admin diberikan oleh Super Owner, bukan dipilih sendiri saat login.</p>
-      <button className="btn" onClick={login}>Masuk dengan Google</button>
+      <button className="btn" onClick={() => { setMsg(''); void login() }}>Masuk dengan Google</button>
     </div>
     <div className="card grid gap-3">
       <h2>Login Pemilik Website (Super Owner)</h2>
@@ -84,7 +94,7 @@ export function Akun() {
       </form>
       <button className="justify-self-start text-sm text-navy underline" disabled={busy || recoverySent} onClick={resetOwnerPassword}>Lupa kata sandi pemilik?</button>
     </div>
-    {msg && <p role="status" className="card text-sm">{msg}</p>}
+    {(msg || error) && <p role={error ? 'alert' : 'status'} className="card text-sm">{msg || error}</p>}
   </div>
 
   if (!profile) return <div className="card"><p role="alert">Profil tidak dapat dimuat. {error}</p><button className="btn-alt" onClick={logout}>Logout</button></div>
@@ -106,7 +116,7 @@ export function Akun() {
   return <div className="grid gap-4">
     <h1>Akun saya</h1>
     <div className="card"><p className="font-semibold">{profile.email}</p>
-      <p>Status: <b>{profile.rt ? STATUS[profile.status] : 'Lengkapi profil'}</b></p>
+      <p>Status: <b>{isOwner ? 'Super Owner' : profile.rt ? STATUS[profile.status] : 'Lengkapi profil'}</b></p>
       {roles.map(r => <p key={r.role}>Peran: {ROLES[r.role]} {r.rt}</p>)}
       <div className="mt-2 flex flex-wrap gap-2">
         {isAdmin && <Link className="btn" to="/admin">Dashboard admin</Link>}
@@ -123,7 +133,7 @@ export function Akun() {
       <label>RT<select className="inp" name="rt" required defaultValue={profile.rt ?? ''}><option value="">Pilih RT</option>{RTS.map(r => <option key={r} value={r}>RT {r}</option>)}</select></label>
       <button className="btn">Simpan</button>
     </form> : !isOwner ? <p className="card">Akun dinonaktifkan. Hubungi admin RW untuk pemulihan atau banding.</p> : null}
-    {msg && <p role="status" className="card">{msg}</p>}
+    {(msg || error) && <p role={error ? 'alert' : 'status'} className="card">{msg || error}</p>}
     {!isOwner && <button className="justify-self-start text-sm text-red-700 underline" onClick={hapus}>Hapus akun saya</button>}
   </div>
 }
