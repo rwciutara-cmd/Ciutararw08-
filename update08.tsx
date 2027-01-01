@@ -88,7 +88,7 @@ export function Update08() {
     setRefresh(x => x + 1)
   }
 
-  return <div className="mx-auto grid max-w-2xl gap-4">
+  return <div className="mx-auto grid max-w-2xl gap-3">
     <section className="flex gap-3 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
       <a href="#buat-postingan" className="flex min-w-[76px] flex-col items-center gap-1 text-center text-xs font-semibold"><span className="grid h-16 w-16 place-items-center rounded-full border-[3px] border-blue-600 bg-slate-100 text-3xl text-blue-600">＋</span>Buat Postingan</a>
       {rows.slice(0,5).map(p => <a key={p.source+p.id} href={"#post-"+p.id} className="flex min-w-[76px] flex-col items-center gap-1 text-center text-xs font-semibold"><span className="grid h-16 w-16 place-items-center overflow-hidden rounded-full border-[3px] border-blue-600 bg-slate-100 text-2xl">{p.media_url ? "📷" : "👤"}</span><span className="max-w-[76px] truncate">{p.kind === "umkm" ? "UMKM" : "Update08"}</span></a>)}
@@ -98,7 +98,7 @@ export function Update08() {
     <section id="buat-postingan" className="card grid gap-3 rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center gap-3">
         <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-emerald-100 text-lg font-bold text-emerald-800">{profile?.full_name?.slice(0,1)?.toUpperCase() || 'W'}</div>
-        <div><h2 className="font-bold">Apa yang ingin Anda bagikan?</h2><p className="text-xs text-slate-500">Bagikan kabar kepada warga RW 08</p></div>
+        <div><h2 className="font-bold">Apa yang ingin Anda bagikan?</h2><p className="text-xs text-slate-500">Bagikan kabar, foto, video, atau usaha warga</p></div>
       </div>
       {loading ? <p className="text-sm text-slate-500">Memeriksa akun…</p> : !uid ? <div className="grid gap-2"><p className="text-sm text-slate-600">Semua orang dapat melihat beranda. Masuk dengan Google untuk membuat status, foto, video, atau promosi UMKM.</p><button className="btn w-fit" onClick={() => void login()}>Masuk dengan Google</button></div> : !approved ? <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Akun Google Anda perlu melengkapi profil dan disetujui Admin RW sebelum dapat membuat postingan.</p> : <form className="grid gap-3" onSubmit={submit}>
         <textarea className="inp min-h-24" rows={3} maxLength={3000} value={body} onChange={e => setBody(e.target.value)} placeholder="Apa yang ingin Anda bagikan hari ini?" />
@@ -107,10 +107,11 @@ export function Update08() {
             <option value="status">Status / kabar warga</option><option value="umkm">Promosi UMKM / usaha warga</option>
           </select>
         </label>
-        <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm font-semibold">
-          <span className="text-2xl">📷</span><span>Tambahkan foto atau video<small className="block font-normal text-slate-500">Foto dan video bisa dipilih dari HP (maks. 50 MB)</small>
-          <input id="update08-media" className="mt-2 block max-w-full text-xs font-normal" type="file" accept="image/*,video/*" onChange={e => setFile(e.target.files?.[0] ?? null)} /></span>
-        </label>
+        <div className="grid grid-cols-3 gap-2">
+          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-50 p-3 text-sm font-semibold"><span className="text-blue-600">📷</span>Foto<input className="sr-only" type="file" accept="image/*" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
+          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-50 p-3 text-sm font-semibold"><span className="text-red-500">🎥</span>Video<input id="update08-media" className="sr-only" type="file" accept="video/*" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
+          <button type="button" onClick={() => setBody(x => x + (x ? ' ' : '') + '😊')} className="rounded-xl bg-slate-50 p-3 text-sm font-semibold">😊 Perasaan</button>
+        </div>
         {file && <p className="text-xs text-slate-500">Media siap diunggah.</p>}
         <button className="btn w-full" disabled={sending || (!body.trim() && !file)}>{sending ? 'Mengirim postingan…' : 'Posting'}</button>
       </form>}
@@ -119,15 +120,20 @@ export function Update08() {
     </section>
 
     <section className="grid gap-3">
-      <div><h2 className="text-xl font-extrabold">Beranda Update08</h2><p className="text-sm text-slate-500">Status warga dan UMKM dalam satu tempat.</p></div>
-      {rows.length ? rows.map(p => <article key={p.source + p.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      
+      {rows.length ? rows.map(p => <article id={"post-"+p.id} key={p.source + p.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center gap-3 p-4">
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sky-100 font-bold text-sky-800">{p.author.slice(0,1).toUpperCase()}</div>
           <div className="min-w-0"><b className="block truncate text-sm text-slate-900">{p.author}</b><span className="text-xs text-slate-500">{waktu(p.created_at)} · {p.kind === 'umkm' ? 'UMKM' : 'Warga'}</span></div>
         </div>
         {p.body && <p className="whitespace-pre-line px-4 pb-3 text-sm leading-6 text-slate-800">{p.body}</p>}
         {p.media_url && (p.media_type === 'video' ? <video className="max-h-[560px] w-full bg-black" src={p.media_url} controls playsInline preload="metadata" /> : <img className="max-h-[560px] w-full bg-slate-50 object-contain" src={p.media_url} alt="Foto postingan warga" loading="lazy" />)}
-        <div className="border-t px-4 py-2 text-xs font-semibold text-slate-500">{p.kind === 'umkm' ? 'Dukung UMKM warga Ciutara' : 'Warga RW 08 · Update08'}</div>
+        <div className="flex items-center justify-between border-t px-3 py-2 text-xs text-slate-500"><span>👍 ❤️ Warga RW 08</span><span>{p.kind === 'umkm' ? 'UMKM warga' : 'Update08'}</span></div>
+        <div className="grid grid-cols-3 border-t border-slate-100 text-sm font-semibold text-slate-600">
+          <button type="button" className="p-3" onClick={e => e.currentTarget.classList.toggle('text-blue-600')}>👍 Suka</button>
+          <button type="button" className="p-3" onClick={() => alert('Fitur komentar belum diaktifkan.')}>💬 Komentar</button>
+          <button type="button" className="p-3" onClick={() => { const url=window.location.origin+window.location.pathname+'#post-'+encodeURIComponent(p.id); const text=(p.body || 'Postingan warga RW 08')+' '+url; if(navigator.share) void navigator.share({title:'WARGA RW 08 Ciutara',text,url}).catch(()=>{}); else window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer') }}>↗ Bagikan</button>
+        </div>
       </article>) : <p className="card text-sm text-slate-500">Belum ada postingan yang disetujui Admin.</p>}
     </section>
   </div>
