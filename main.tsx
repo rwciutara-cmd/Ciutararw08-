@@ -13,7 +13,7 @@ import { Iklan } from './iklan'
 import { KritikSaran } from './kritik-saran'
 import { Rells } from './08rells'
 import { Update08 } from './update08'
-const MENU = [['/profil', 'Profil'], ['/', 'Beranda'], ['/kegiatan', 'Kegiatan'], ['/catatan-khusus', 'Catatan'], ['/galery08', 'Update08'], ['/08rells', 'Galeri Video']]
+const MENU = [['/profil', 'Profil'], ['/', 'Beranda'], ['/kegiatan', 'Kegiatan'], ['/catatan-khusus', 'Catatan'], ['/08rells', 'Galeri08']]
 function Layout() {
   const [open, setOpen] = useState(false)
   const { uid } = useAuth()
