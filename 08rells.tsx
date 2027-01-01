@@ -99,6 +99,18 @@ export function Rells() {
     await loadFeed()
   }
 
+  function openVideoFullscreen(button: HTMLButtonElement) {
+    const player = button.closest('article')?.querySelector('video') as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null
+    if (!player) return
+    if (player.requestFullscreen) {
+      void player.requestFullscreen()
+    } else if (player.webkitEnterFullscreen) {
+      player.webkitEnterFullscreen()
+    } else {
+      setMessage('Mode layar penuh belum didukung oleh browser HP ini.')
+    }
+  }
+
   async function sharePost(post: VideoPost) {
     const url = window.location.origin + appUrl('08rells') + '?video=' + encodeURIComponent(post.id)
     const title = 'Video warga Ciutara'
@@ -195,7 +207,7 @@ export function Rells() {
 
     {message && <p role="status" className="card text-sm">{message}</p>}
     <div className="grid gap-3">
-      <div><h2 className="text-xl font-bold">Video Warga</h2><p className="text-sm text-slate-600">Geser ke atas atau bawah untuk melihat video berikutnya.</p></div>
+      <div><h2 className="text-xl font-bold">Video Warga</h2><p className="text-sm text-slate-600">Geser ke atas atau bawah untuk melihat video berikutnya. Tekan tombol ⛶ Perbesar di samping video untuk membuka layar penuh.</p></div>
       {loading && <p className="text-sm text-slate-500">Memuat video…</p>}
       {!loading && posts.length === 0 && <p className="card text-sm text-slate-500">Belum ada video. Jadilah warga pertama yang berbagi!</p>}
       <div className="h-[76svh] min-h-[480px] snap-y snap-mandatory space-y-3 overflow-y-auto overscroll-y-contain rounded-2xl bg-black p-1 [scrollbar-width:none]">
@@ -219,6 +231,7 @@ export function Rells() {
           <div className="absolute bottom-24 right-3 z-20 flex flex-col items-center gap-4">
             {approved && <button type="button" aria-label="Suka video" className="rounded-full bg-black/50 px-3 py-2 text-center text-xl" onClick={() => void toggleLike(post)}>👍<span className="block text-[10px]">{likeCount}</span></button>}
             <button type="button" aria-label="Lihat komentar" className="rounded-full bg-black/50 px-3 py-2 text-center text-xl" onClick={() => setCommentMessage(p => ({ ...p, [post.id]: p[post.id] === 'Buka komentar' ? '' : 'Buka komentar' }))}>💬<span className="block text-[10px]">{postComments.length}</span></button>
+            <button type="button" aria-label="Perbesar video ke layar penuh" title="Perbesar video" className="rounded-full bg-black/50 px-3 py-2 text-center text-xl" onClick={e => openVideoFullscreen(e.currentTarget)}>⛶<span className="block text-[10px]">Perbesar</span></button>
             <button type="button" aria-label="Bagikan video" className="rounded-full bg-black/50 px-3 py-2 text-center text-xl" onClick={() => void sharePost(post)}>↗<span className="block text-[10px]">Bagikan</span></button>
           </div>
           {commentMessage[post.id] === 'Buka komentar' && <div className="absolute inset-x-2 bottom-2 z-30 max-h-[55%] overflow-y-auto rounded-xl bg-white p-3 text-slate-900 shadow-xl">
