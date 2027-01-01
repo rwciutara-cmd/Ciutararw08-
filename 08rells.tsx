@@ -230,19 +230,6 @@ export function Rells() {
             </form>}
           </div>}
 
-              {postComments.map(comment => <div key={comment.id} className="rounded-lg bg-slate-50 p-3 text-sm">
-                <div className="flex items-center justify-between gap-2"><b>{comment.author_name}</b>{isRw && <button type="button" className="text-xs text-red-700" onClick={() => void deleteComment(comment)}>Hapus</button>}</div>
-                <p className="mt-1 whitespace-pre-line">{comment.isi}</p>
-                <span className="text-xs text-slate-400">{new Date(comment.created_at).toLocaleString('id-ID')}</span>
-              </div>)}
-              {!postComments.length && <p className="text-xs text-slate-500">Belum ada komentar.</p>}
-              {approved && <form className="grid gap-2" onSubmit={e => void sendComment(e, post)}>
-                <textarea className="inp" rows={2} maxLength={1000} value={commentText[post.id] || ''} onChange={e => setCommentText(p => ({ ...p, [post.id]: e.target.value }))} placeholder="Tulis komentar..." required />
-                <button className="btn-alt w-fit" type="submit">Kirim komentar</button>
-              </form>}
-              {commentMessage[post.id] && <p role="status" className="text-xs text-slate-600">{commentMessage[post.id]}</p>}
-            </div>
-          </div>
         </article>
       })}
       </div>
