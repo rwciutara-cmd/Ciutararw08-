@@ -22,7 +22,8 @@ export function Iklan() {
   const [namaKomentar, setNamaKomentar] = useState<Record<string,string>>({})
   const [isiKomentar, setIsiKomentar] = useState<Record<string,string>>({})
   const [interaksiPesan, setInteraksiPesan] = useState<Record<string,string>>({})
-  const { roles } = useAuth()
+  const { roles, uid, profile, login, loading: authLoading } = useAuth()
+  const approved = !!uid && profile?.status === 'approved'
   const adminUmkm = roles.some(r => r.role === 'super_owner' || r.role === 'admin_rw')
 
   async function muat() {
@@ -100,13 +101,14 @@ export function Iklan() {
   async function daftar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!sb) return setPesan('Layanan database belum tersedia.')
+    if (!uid || !approved || !profile) return setPesan('Masuk dengan akun Google warga yang sudah disetujui terlebih dahulu.')
     const form = e.currentTarget
     const f = new FormData(form)
     setSending(true); setPesan('')
     let foto_url: string | null = null
     if (foto) {
       const ext = foto.name.split('.').pop()?.toLowerCase() || 'jpg'
-      const path = `${crypto.randomUUID()}.${ext}`
+      const path = `${uid}/${crypto.randomUUID()}.${ext}`
       const up = await sb.storage.from('umkm-media').upload(path, foto, { contentType: foto.type, upsert: false })
       if (up.error) { setSending(false); return setPesan('Foto belum berhasil diunggah: ' + up.error.message) }
       foto_url = sb.storage.from('umkm-media').getPublicUrl(path).data.publicUrl
@@ -118,12 +120,13 @@ export function Iklan() {
       alamat: String(f.get('alamat') || '').trim() || null,
       deskripsi: String(f.get('deskripsi')).trim(),
       foto_url,
-      status: 'approved'
+      status: 'pending',
+      author_id: uid
     })
     setSending(false)
     if (error) return setPesan('Kiriman belum berhasil: ' + error.message)
     form.reset(); setFoto(null)
-    setPesan('Terima kasih! Usaha berhasil diposting dan langsung tampil di halaman UMKM.')
+    setPesan('Terima kasih! Usaha berhasil dikirim dan menunggu pemeriksaan Admin RW 08 sebelum ditampilkan.')
     await muat()
   }
 
@@ -134,7 +137,7 @@ export function Iklan() {
       <p className="mt-2 text-sm">Tempat warga Ciutara memperkenalkan usaha, makanan, minuman, produk, dan jasa miliknya. Gratis untuk seluruh warga.</p>
     </div>
 
-    <form className="card grid gap-3" onSubmit={daftar}>
+    {authLoading ? <div className="card text-sm">Memeriksa akun warga…</div> : !uid ? <div className="card grid gap-2"><h2 className="text-lg font-bold">Masuk untuk mempromosikan usaha</h2><p className="text-sm text-slate-600">Pengunjung bisa melihat usaha warga. Untuk mengirim promosi, masuk menggunakan akun Google terlebih dahulu.</p><button className="btn w-fit" type="button" onClick={() => void login()}>Masuk dengan Google</button></div> : !approved ? <div className="card text-sm text-amber-900">Akun warga perlu melengkapi profil dan menunggu persetujuan Admin RW sebelum mengirim usaha.</div> : <form className="card grid gap-3" onSubmit={daftar}>
       <h2 className="text-lg font-bold">Masukkan usaha Anda</h2>
       <p className="text-sm text-slate-600">Warga bebas mengirim foto atau poster dan menulis keterangan usaha dengan bahasa sendiri. Tidak dipungut biaya.</p>
       <label>Nama usaha atau produk
@@ -160,7 +163,7 @@ export function Iklan() {
       <button className="btn" disabled={sending}>{sending ? 'Mengirim...' : 'Kirim usaha saya'}</button>
       {pesan && <p role="status" className="text-sm">{pesan}</p>}
       <p className="text-xs text-slate-500">Postingan langsung tampil di halaman UMKM. Warga maupun Admin RW dapat menghapus postingan yang tidak sesuai.</p>
-    </form>
+    </form>}
 
     <section className="grid gap-3">
       <div><h2 className="text-xl font-bold">Usaha Warga Ciutara</h2><p className="text-sm text-slate-600">Kenali dan dukung produk serta jasa tetangga kita.</p></div>
@@ -200,7 +203,7 @@ export function Iklan() {
               </form>
               {interaksiPesan[u.id] && <p className="text-xs text-slate-600" role="status">{interaksiPesan[u.id]}</p>}
             </div>
-            <button type="button" className="btn-alt mt-2 inline-flex w-fit border border-red-300 text-red-700" onClick={() => void hapusPostingan(u)}>Hapus postingan</button>
+            {adminUmkm && <button type="button" className="btn-alt mt-2 inline-flex w-fit border border-red-300 text-red-700" onClick={() => void hapusPostingan(u)}>Hapus postingan</button>}
           </div>
         </article>
       })}
