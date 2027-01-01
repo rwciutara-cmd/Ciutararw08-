@@ -18,8 +18,8 @@ export function Beranda() {
     { icon: '🇮🇩', title: 'PHBN', desc: 'Peringatan hari besar nasional.', to: '/phbn' },
     { icon: '🌙', title: 'PHBI', desc: 'Peringatan hari besar Islam.', to: '/phbi' },
     { icon: '📅', title: 'Kegiatan RW', desc: 'Agenda dan kegiatan warga terbaru.', to: '/kegiatan' },
-    { icon: '🛍️', title: 'UMKM Warga', desc: 'Kenali usaha milik warga Ciutara.', to: '/iklan' },
-    { icon: '🎬', title: '08Rells', desc: 'Video dan cerita warga Ciutara.', to: '/08rells' },
+    { icon: '🛍️', title: 'Update08', desc: 'Status warga dan promosi UMKM dalam satu ruang.', to: '/galery08' },
+    { icon: '🎬', title: 'Galeri Video', desc: 'Video Reels warga Ciutara.', to: '/08rells' },
     { icon: '📷', title: 'Dokumentasi', desc: 'Arsip foto dan dokumentasi kegiatan.', to: '/dokumentasi' },
     { icon: '💰', title: 'Keuangan', desc: 'Informasi keuangan RW yang dipublikasikan.', to: '/keuangan' },
     { icon: '📢', title: 'Informasi', desc: 'Pengumuman dan informasi warga.', to: '/informasi' },
@@ -56,9 +56,10 @@ export function Beranda() {
         <span className="mt-5 inline-flex w-fit rounded-full bg-white px-4 py-2 text-sm font-bold text-emerald-950 group-hover:bg-lime-200">Jelajahi Galery08 →</span>
       </Link>
       <div>
-        <h2 className="mb-2">Dokumentasi kegiatan terbaru</h2>
-        <ActivityPublic limit={2} heading={false} />
-        <Link to="/kegiatan" className="mt-2 inline-block text-sm font-semibold text-daun">Lihat semua kegiatan →</Link>
+        <h2 className="mb-2">Seluruh kegiatan warga RW 08</h2>
+        <p className="mb-2 text-sm text-slate-600">Agenda, dokumentasi, dan aktivitas lingkungan yang telah dipublikasikan pengurus.</p>
+        <ActivityPublic limit={100} heading={false} />
+        <Link to="/kegiatan" className="mt-2 inline-block text-sm font-semibold text-daun">Buka halaman kegiatan →</Link>
       </div>
     </section>
   </div>
