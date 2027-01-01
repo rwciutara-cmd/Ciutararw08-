@@ -50,11 +50,11 @@ export function Beranda() {
       </div>
     </section>
     <section className="grid gap-4 md:grid-cols-2">
-      <div>
-        <h2 className="mb-2">Pengumuman terbaru</h2>
-        <PostList kind="pengumuman" limit={2} />
-        <Link to="/informasi" className="mt-2 inline-block text-sm font-semibold text-daun">Lihat semua informasi →</Link>
-      </div>
+      <Link to="/galery08" className="group relative flex min-h-52 flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#102b55] via-[#176b55] to-[#78a83d] p-5 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg">
+        <div className="pointer-events-none absolute -right-5 -top-8 text-8xl opacity-15" aria-hidden="true">✦</div>
+        <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-100">Lapak & kreativitas warga</p><h2 className="mt-2 text-3xl font-black">GALERY<span className="text-lime-300">08</span></h2><p className="mt-2 max-w-xs text-sm text-white/90">Jualan, berbagi foto, dan video hiburan warga Ciutara.</p></div>
+        <span className="mt-5 inline-flex w-fit rounded-full bg-white px-4 py-2 text-sm font-bold text-emerald-950 group-hover:bg-lime-200">Jelajahi Galery08 →</span>
+      </Link>
       <div>
         <h2 className="mb-2">Dokumentasi kegiatan terbaru</h2>
         <ActivityPublic limit={2} heading={false} />
