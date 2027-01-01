@@ -9,19 +9,7 @@ import { ServiceSchedule } from './service'
 import { ActivityPublic } from './activity'
 import { Update08 } from './update08'
 
-export function Beranda() {
-  const branding = useSiteSettings()
-  return <div className="grid gap-3">
-    <section className="relative -mx-4 -mt-4 overflow-hidden sm:mx-0 sm:mt-0 sm:rounded-2xl">
-      <img src={assetUrl(branding.banner_url)} alt="Banner WARGA RW 08 Kampung Ciutara" className="h-48 w-full object-cover sm:h-64" />
-      <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-slate-950/80 via-transparent to-transparent p-4 text-white">
-        <p className="text-2xl font-extrabold sm:text-3xl">{branding.home_title || 'WARGA RW 08 CIUTARA'}</p>
-        <p className="text-sm">{branding.home_tagline || 'Bersama Membangun Lingkungan yang Lebih Baik'}</p>
-      </div>
-    </section>
-    <Update08 />
-  </div>
-}
+export function Beranda() { return <div className="grid gap-3"><Update08 /></div> }
 function Sambutan() {
   const c = usePageContent('beranda_sambutan', 'Sambutan Ketua RW', 'Sambutan resmi belum tersedia.')
   return <section className="card"><h2>{c.title}</h2><p className="whitespace-pre-line text-sm">{c.body}</p></section>
