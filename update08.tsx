@@ -102,11 +102,11 @@ export function Update08() {
           </select>
         </label>
         <div className="grid grid-cols-3 gap-2">
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-50 p-3 text-sm font-semibold"><span className="text-blue-600">📷</span>Foto<input className="sr-only" type="file" accept="image/*" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
+          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-50 p-3 text-sm font-semibold"><span className="text-blue-600">📷</span>Foto<input id="update08-photo" className="sr-only" type="file" accept="image/*" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
           <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-50 p-3 text-sm font-semibold"><span className="text-red-500">🎥</span>Video<input id="update08-media" className="sr-only" type="file" accept="video/*" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
           <button type="button" onClick={() => setBody(x => x + (x ? ' ' : '') + '😊')} className="rounded-xl bg-slate-50 p-3 text-sm font-semibold">😊 Perasaan</button>
         </div>
-        {file && <p className="text-xs text-slate-500">Media siap diunggah.</p>}
+        {file && <p className="text-xs text-slate-600">Media siap diunggah: {file.name}</p>}
         <button className="btn w-full" disabled={sending || (!body.trim() && !file)}>{sending ? 'Mengirim postingan…' : 'Posting'}</button>
       </form>}
       {message && <p role="status" className="text-sm">{message}</p>}
