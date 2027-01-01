@@ -89,12 +89,6 @@ export function Update08() {
   }
 
   return <div className="mx-auto grid max-w-2xl gap-3">
-    <section className="flex gap-3 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-      <a href="#buat-postingan" className="flex min-w-[76px] flex-col items-center gap-1 text-center text-xs font-semibold"><span className="grid h-16 w-16 place-items-center rounded-full border-[3px] border-blue-600 bg-slate-100 text-3xl text-blue-600">＋</span>Buat Postingan</a>
-      {rows.slice(0,5).map(p => <a key={p.source+p.id} href={"#post-"+p.id} className="flex min-w-[76px] flex-col items-center gap-1 text-center text-xs font-semibold"><span className="grid h-16 w-16 place-items-center overflow-hidden rounded-full border-[3px] border-blue-600 bg-slate-100 text-2xl">{p.media_url ? "📷" : "👤"}</span><span className="max-w-[76px] truncate">{p.kind === "umkm" ? "UMKM" : "Update08"}</span></a>)}
-      <a href="/08rells" className="flex min-w-[76px] flex-col items-center gap-1 text-center text-xs font-semibold"><span className="grid h-16 w-16 place-items-center rounded-full border-[3px] border-blue-600 bg-slate-100 text-2xl">🎬</span>Galeri08</a>
-      <a href="/kegiatan" className="flex min-w-[76px] flex-col items-center gap-1 text-center text-xs font-semibold"><span className="grid h-16 w-16 place-items-center rounded-full border-[3px] border-blue-600 bg-slate-100 text-2xl">📅</span>Kegiatan RW</a>
-    </section>
     <section id="buat-postingan" className="card grid gap-3 rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center gap-3">
         <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-emerald-100 text-lg font-bold text-emerald-800">{profile?.full_name?.slice(0,1)?.toUpperCase() || 'W'}</div>
