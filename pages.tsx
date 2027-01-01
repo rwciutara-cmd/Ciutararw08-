@@ -11,32 +11,55 @@ import { ActivityPublic } from './activity'
 export function Beranda() {
   const { uid, login, error } = useAuth()
   const branding = useSiteSettings()
-  const [stat, setStat] = useState<Record<string, number> | null>(null)
-  useEffect(() => { sb?.rpc('public_stats').then(r => setStat(r.data)) }, [])
+  const ruang = [
+    { icon: '🏘️', title: 'Profil RW', desc: 'Kenali pengurus dan lingkungan RW 08.', to: '/profil' },
+    { icon: '🤝', title: 'Pemuda', desc: 'Aktivitas, program, dan kebersamaan pemuda.', to: '/pemuda' },
+    { icon: '🕌', title: 'DKM', desc: 'Informasi masjid dan kegiatan keagamaan.', to: '/dkm' },
+    { icon: '🇮🇩', title: 'PHBN', desc: 'Peringatan hari besar nasional.', to: '/phbn' },
+    { icon: '🌙', title: 'PHBI', desc: 'Peringatan hari besar Islam.', to: '/phbi' },
+    { icon: '📅', title: 'Kegiatan RW', desc: 'Agenda dan kegiatan warga terbaru.', to: '/kegiatan' },
+    { icon: '🛍️', title: 'UMKM Warga', desc: 'Kenali usaha milik warga Ciutara.', to: '/iklan' },
+    { icon: '🎬', title: '08Rells', desc: 'Video dan cerita warga Ciutara.', to: '/08rells' },
+    { icon: '📷', title: 'Dokumentasi', desc: 'Arsip foto dan dokumentasi kegiatan.', to: '/dokumentasi' },
+    { icon: '💰', title: 'Keuangan', desc: 'Informasi keuangan RW yang dipublikasikan.', to: '/keuangan' },
+    { icon: '📢', title: 'Informasi', desc: 'Pengumuman dan informasi warga.', to: '/informasi' },
+    { icon: '💬', title: 'Kritik dan Saran', desc: 'Sampaikan masukan untuk RW 08.', to: '/kritik-saran' },
+  ]
   return <div className="grid gap-6">
     <section className="relative overflow-hidden rounded-2xl">
       <img src={assetUrl(branding.banner_url)} alt="Banner WARGA RW 08 Kampung Ciutara" className="h-72 w-full object-cover" />
       <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-navy/90 to-transparent p-5 text-white">
         <p className="text-3xl font-extrabold">{branding.home_title || 'WARGA RW 08'}</p>
-        <p>{branding.home_tagline || 'Satu Website untuk Seluruh Warga'}</p>
+        <p>{branding.home_tagline || 'Pusat Informasi, Kegiatan, dan Kebersamaan Warga Ciutara'}</p>
         <div className="mt-3">{uid ? <Link to="/akun" className="btn">Buka akun saya</Link> : <button className="btn" onClick={login} disabled={!sb}>Login dengan Google</button>}</div>
         {!uid && error && <p role="alert" className="mt-2 text-sm">{error}</p>}
       </div>
     </section>
     <Sambutan />
-    {stat && <section className="grid grid-cols-3 gap-3 text-center">
-      {[['Akun warga', stat.warga], ['Pengumuman', stat.pengumuman], ['Agenda', stat.agenda]].map(([l, v]) =>
-        <div key={l} className="card"><p className="text-2xl font-bold text-daun">{v}</p><p className="text-xs">{l}</p></div>)}
-    </section>}
-    <section className="grid gap-4 md:grid-cols-2">
-      <div><h2 className="mb-2">Pengumuman terbaru</h2><PostList kind="pengumuman" limit={3} /></div>
-      <div><h2 className="mb-2">Agenda kegiatan</h2><PostList kind="agenda" limit={3} /></div>
-      <div><h2 className="mb-2">Informasi kebersihan</h2><PostList sections={['kebersihan']} limit={3} /></div>
-    </section>
     <section className="grid gap-3">
-      <div><h2>Kegiatan & dokumentasi terbaru</h2><p className="text-sm text-slate-600">Kegiatan yang sudah dipublikasikan beserta foto dokumentasinya.</p></div>
-      <ActivityPublic limit={3} heading={false} />
-      <Link to="/kegiatan" className="btn-alt justify-self-start">Lihat semua kegiatan</Link>
+      <div>
+        <h2 className="text-xl font-bold">Jelajahi RW 08</h2>
+        <p className="text-sm text-slate-600">Pilih bagian yang ingin Anda lihat. Setiap bidang memiliki halaman dan informasi tersendiri.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {ruang.map(item => <Link key={item.to} to={item.to} className="card group flex min-h-32 flex-col gap-2 transition hover:-translate-y-0.5 hover:border-daun hover:shadow-md">
+          <span className="text-3xl" aria-hidden="true">{item.icon}</span>
+          <span className="font-bold text-navy group-hover:text-daun">{item.title}</span>
+          <span className="text-xs leading-5 text-slate-600">{item.desc}</span>
+        </Link>)}
+      </div>
+    </section>
+    <section className="grid gap-4 md:grid-cols-2">
+      <div>
+        <h2 className="mb-2">Pengumuman terbaru</h2>
+        <PostList kind="pengumuman" limit={2} />
+        <Link to="/informasi" className="mt-2 inline-block text-sm font-semibold text-daun">Lihat semua informasi →</Link>
+      </div>
+      <div>
+        <h2 className="mb-2">Dokumentasi kegiatan terbaru</h2>
+        <ActivityPublic limit={2} heading={false} />
+        <Link to="/kegiatan" className="mt-2 inline-block text-sm font-semibold text-daun">Lihat semua kegiatan →</Link>
+      </div>
     </section>
   </div>
 }
