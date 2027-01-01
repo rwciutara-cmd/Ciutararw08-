@@ -184,11 +184,11 @@ export function Rells() {
 
   if (!sb) return <p className="card">Layanan 08Rells belum terhubung ke database.</p>
 
-  return <section className="mx-auto grid max-w-3xl gap-5">
-    <header className="rounded-2xl bg-navy p-5 text-white">
-      <p className="text-sm font-semibold text-green-300">VIDEO WARGA KAMPUNG CIUTARA</p>
-      <h1 className="mt-1 text-3xl font-bold">Galeri Video</h1><p className="mt-1 text-xs font-semibold text-green-300">08RELLS · REELS WARGA CIUTARA</p>
-      <p className="mt-2 text-sm text-white/85">Tempat berbagi video kegiatan, cerita, dan momen warga. Saling menghargai dan gunakan dengan bijak.</p>
+  return <section className="mx-auto grid w-full max-w-none gap-0 bg-black text-white">
+    <header className="absolute left-3 right-3 top-3 z-30 rounded-xl bg-black/40 p-3 text-white backdrop-blur">
+      
+      <h1 className="text-lg font-extrabold">GALERI08 · Video Warga</h1>
+      
     </header>
 
     {!authLoading && !uid && <div className="card grid gap-3">
@@ -222,15 +222,15 @@ export function Rells() {
       <div><h2 className="text-xl font-bold">Video Warga</h2><p className="text-sm text-slate-600">Geser ke atas atau bawah untuk melihat video berikutnya. Tekan tombol ⛶ Perbesar di samping video untuk membuka layar penuh.</p></div>
       {loading && <p className="text-sm text-slate-500">Memuat video…</p>}
       {!loading && posts.length === 0 && <p className="card text-sm text-slate-500">Belum ada video. Jadilah warga pertama yang berbagi!</p>}
-      <div className="h-[76svh] min-h-[480px] snap-y snap-mandatory space-y-3 overflow-y-auto overscroll-y-contain rounded-2xl bg-black p-1 [scrollbar-width:none]">
+      <div className="h-[100svh] min-h-[100svh] snap-y snap-mandatory overflow-y-auto overscroll-y-contain bg-black [scrollbar-width:none]">
       {posts.map(post => {
         const videoUrl = sb!.storage.from('08rells-media').getPublicUrl(post.media_path).data.publicUrl
         const postComments = comments.filter(x => x.post_id === post.id)
         const likeCount = likes.filter(x => x.post_id === post.id).length
         const liked = !!uid && likes.some(x => x.post_id === post.id && x.user_id === uid)
         const canDelete = isRw || post.author_id === uid
-        return <article key={post.id} className="relative h-[74svh] min-h-[460px] snap-start snap-always overflow-hidden rounded-xl bg-black text-white">
-          <video className="absolute inset-0 h-full w-full bg-black object-contain" controls playsInline preload="none" src={videoUrl}>
+        return <article key={post.id} className="relative h-[100svh] min-h-[100svh] snap-start snap-always overflow-hidden bg-black text-white">
+          <video className="absolute inset-0 h-full w-full bg-black object-cover" controls playsInline preload="none" src={videoUrl}>
             Browser Anda tidak mendukung pemutar video.
           </video>
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
@@ -240,7 +240,7 @@ export function Rells() {
             <p className="text-xs text-white/75">{new Date(post.created_at).toLocaleDateString('id-ID')} · {likeCount} suka · {postComments.length} komentar</p>
             {isRw && post.status !== 'approved' && <div className="flex flex-wrap gap-2"><button type="button" className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold" onClick={() => void reviewPost(post, 'approved')}>Setujui video</button><button type="button" className="rounded-full bg-amber-600 px-3 py-1 text-xs font-semibold" onClick={() => void reviewPost(post, 'rejected')}>Tolak video</button></div>}{canDelete && <button type="button" className="w-fit rounded-full bg-red-600/90 px-3 py-1 text-xs font-semibold" onClick={() => void deletePost(post)}>Hapus video</button>}
           </div>
-          <div className="absolute bottom-24 right-3 z-20 flex flex-col items-center gap-4">
+          <div className="absolute bottom-28 right-3 z-20 flex flex-col items-center gap-4">
             {approved && <button type="button" aria-label="Suka video" className="rounded-full bg-black/50 px-3 py-2 text-center text-xl" onClick={() => void toggleLike(post)}>👍<span className="block text-[10px]">{likeCount}</span></button>}
             <button type="button" aria-label="Lihat komentar" className="rounded-full bg-black/50 px-3 py-2 text-center text-xl" onClick={() => setCommentMessage(p => ({ ...p, [post.id]: p[post.id] === 'Buka komentar' ? '' : 'Buka komentar' }))}>💬<span className="block text-[10px]">{postComments.length}</span></button>
             <button type="button" aria-label="Perbesar video ke layar penuh" title="Perbesar video" className="rounded-full bg-black/50 px-3 py-2 text-center text-xl" onClick={e => openVideoFullscreen(e.currentTarget)}>⛶<span className="block text-[10px]">Perbesar</span></button>
