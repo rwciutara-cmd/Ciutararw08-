@@ -9,6 +9,8 @@ import { DataKK } from './data-kk'
 import { ActivityAdmin } from './activity'
 import { UmkmAdmin } from './iklan'
 import { KritikSaranAdmin } from './kritik-saran'
+import { Update08Admin } from './update08'
+import { RellsAdmin } from './08rells'
 
 function useRows<T>(table: string, order: string, limit = 500) {
   const [rows, setRows] = useState<T[]>([]); const [n, setN] = useState(0); const [error, setError] = useState(''); const [loading, setLoading] = useState(!!sb)
@@ -55,7 +57,9 @@ export function Admin() {
     {(rw || rtSaya) && <Warga bolehUbah={rw} />}
     {boleh.length > 0 && <Konten sections={boleh} rw={rw} rtSaya={rtSaya} uid={uid!} />}
     <ActivityAdmin />
+    <Update08Admin />
     <UmkmAdmin />
+    <RellsAdmin />
     <KritikSaranAdmin />
   </div>
 }
