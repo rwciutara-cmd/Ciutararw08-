@@ -18,8 +18,8 @@ export function Beranda() {
     { icon: '🇮🇩', title: 'PHBN', desc: 'Peringatan hari besar nasional.', to: '/phbn' },
     { icon: '🌙', title: 'PHBI', desc: 'Peringatan hari besar Islam.', to: '/phbi' },
     { icon: '📅', title: 'Kegiatan RW', desc: 'Agenda dan kegiatan warga terbaru.', to: '/kegiatan' },
-    { icon: '🛍️', title: 'Update08', desc: 'Status warga dan promosi UMKM dalam satu ruang.', to: '/galery08' },
-    { icon: '🎬', title: 'Galeri Video', desc: 'Video Reels warga Ciutara.', to: '/08rells' },
+    { icon: '🛍️', title: 'Update08', desc: 'Status warga dan promosi UMKM yang tampil di beranda.', to: '/' },
+    { icon: '🎬', title: 'Galeri08', desc: 'Video warga layar penuh seperti Reels.', to: '/08rells' },
     { icon: '📷', title: 'Dokumentasi', desc: 'Arsip foto dan dokumentasi kegiatan.', to: '/dokumentasi' },
     { icon: '💰', title: 'Keuangan', desc: 'Informasi keuangan RW yang dipublikasikan.', to: '/keuangan' },
     { icon: '📢', title: 'Informasi', desc: 'Pengumuman dan informasi warga.', to: '/informasi' },
@@ -50,10 +50,10 @@ export function Beranda() {
       </div>
     </section>
     <section className="grid gap-4 md:grid-cols-2">
-      <Link to="/galery08" className="group relative flex min-h-52 flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#102b55] via-[#176b55] to-[#78a83d] p-5 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg">
+      <Link to="/08rells" className="group relative flex min-h-52 flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#102b55] via-[#176b55] to-[#78a83d] p-5 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg">
         <div className="pointer-events-none absolute -right-5 -top-8 text-8xl opacity-15" aria-hidden="true">✦</div>
         <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-100">Lapak & kreativitas warga</p><h2 className="mt-2 text-3xl font-black">GALERY<span className="text-lime-300">08</span></h2><p className="mt-2 max-w-xs text-sm text-white/90">Jualan, berbagi foto, dan video hiburan warga Ciutara.</p></div>
-        <span className="mt-5 inline-flex w-fit rounded-full bg-white px-4 py-2 text-sm font-bold text-emerald-950 group-hover:bg-lime-200">Jelajahi Galery08 →</span>
+        <span className="mt-5 inline-flex w-fit rounded-full bg-white px-4 py-2 text-sm font-bold text-emerald-950 group-hover:bg-lime-200">Buka Galeri08 →</span>
       </Link>
       <div>
         <h2 className="mb-2">Seluruh kegiatan warga RW 08</h2>
