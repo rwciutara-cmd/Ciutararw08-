@@ -12,8 +12,8 @@ import { ActivityFinancePublic, ActivityPublic } from './activity'
 import { Iklan } from './iklan'
 import { KritikSaran } from './kritik-saran'
 import { Rells } from './08rells'
-import { Galery08 } from './galery08'
-const MENU = [['/profil', 'Profil'], ['/', 'Beranda'], ['/kegiatan', 'Kegiatan'], ['/catatan-khusus', 'Catatan'], ['/galery08', 'Galery08'], ['/08rells', 'Video']]
+import { Update08 } from './update08'
+const MENU = [['/profil', 'Profil'], ['/', 'Beranda'], ['/kegiatan', 'Kegiatan'], ['/catatan-khusus', 'Catatan'], ['/galery08', 'Update08'], ['/08rells', 'Galeri Video']]
 function Layout() {
   const [open, setOpen] = useState(false)
   const { uid } = useAuth()
@@ -27,7 +27,7 @@ function Layout() {
       '/dokumentasi': 'Dokumentasi', '/pelanggaran': 'Pelaporan',
       '/catatan-khusus': 'Catatan Khusus Warga', '/tentang': 'Tentang Website',
       '/tata-tertib': 'Tata Tertib', '/privasi': 'Kebijakan Privasi',
-      '/kritik-saran': 'Kritik dan Saran Warga RW 08', '/08rells': '08Rells — Video Warga Ciutara', '/galery08': 'GALERY08 — Lapak dan Kreativitas Warga', '/akun': 'Akun Warga dan Login', '/admin': 'Dashboard Admin', '/owner': 'Dashboard Super Owner'
+      '/kritik-saran': 'Kritik dan Saran Warga RW 08', '/08rells': 'Galeri Video — 08Rells Warga Ciutara', '/galery08': 'Update08 — Status dan UMKM Warga', '/akun': 'Akun Warga dan Login', '/admin': 'Dashboard Admin', '/owner': 'Dashboard Super Owner'
     }
     const label = labels[pathname] || 'Informasi Warga'
     document.title = `${label} | WARGA RW 08 Kampung Ciutara`
@@ -73,7 +73,7 @@ function Layout() {
         <Route path="/iklan" element={<Iklan />} />
         <Route path="/kritik-saran" element={<KritikSaran />} />
         <Route path="/08rells" element={<Rells />} />
-        <Route path="/galery08" element={<Galery08 />} />
+        <Route path="/galery08" element={<Update08 />} />
 <Route path="*" element={<p>Halaman tidak ditemukan.</p>} />
       </Routes>
     </main>
