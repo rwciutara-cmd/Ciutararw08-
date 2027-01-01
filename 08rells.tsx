@@ -204,7 +204,7 @@ export function Rells() {
       <p className="text-xs text-slate-500">Status saat ini: {profile?.status === 'approved' ? 'Disetujui' : profile?.status === 'rejected' ? 'Ditolak' : profile?.status === 'disabled' ? 'Dinonaktifkan' : 'Menunggu persetujuan'}</p>
     </div>}
 
-    {approved && <form className="card grid gap-3" onSubmit={upload}>
+    {approved && <form className="absolute right-3 top-16 z-40 grid max-h-[80svh] w-[min(90vw,380px)] gap-3 overflow-y-auto rounded-xl bg-white p-4 text-slate-900 shadow-lg" onSubmit={upload}>
       <h2 className="text-lg font-bold">Bagikan video Anda</h2>
       <label className="grid gap-1 text-sm font-medium">Pilih video
         <input className="inp" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" required onChange={e => setVideo(e.target.files?.[0] ?? null)} />
@@ -241,7 +241,7 @@ export function Rells() {
             {isRw && post.status !== 'approved' && <div className="flex flex-wrap gap-2"><button type="button" className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold" onClick={() => void reviewPost(post, 'approved')}>Setujui video</button><button type="button" className="rounded-full bg-amber-600 px-3 py-1 text-xs font-semibold" onClick={() => void reviewPost(post, 'rejected')}>Tolak video</button></div>}{canDelete && <button type="button" className="w-fit rounded-full bg-red-600/90 px-3 py-1 text-xs font-semibold" onClick={() => void deletePost(post)}>Hapus video</button>}
           </div>
           <div className="absolute bottom-28 right-3 z-20 flex flex-col items-center gap-4">
-            {approved && <button type="button" aria-label="Suka video" className="rounded-full bg-black/50 px-3 py-2 text-center text-xl" onClick={() => void toggleLike(post)}>👍<span className="block text-[10px]">{likeCount}</span></button>}
+            {approved && <button type="button" aria-label="Suka video" className="rounded-full bg-black/50 px-3 py-2 text-center text-xl" onClick={() => void toggleLike(post)}>{liked ? "❤️" : "♡"}<span className="block text-[10px]">{likeCount}</span></button>}
             <button type="button" aria-label="Lihat komentar" className="rounded-full bg-black/50 px-3 py-2 text-center text-xl" onClick={() => setCommentMessage(p => ({ ...p, [post.id]: p[post.id] === 'Buka komentar' ? '' : 'Buka komentar' }))}>💬<span className="block text-[10px]">{postComments.length}</span></button>
             <button type="button" aria-label="Perbesar video ke layar penuh" title="Perbesar video" className="rounded-full bg-black/50 px-3 py-2 text-center text-xl" onClick={e => openVideoFullscreen(e.currentTarget)}>⛶<span className="block text-[10px]">Perbesar</span></button>
             <button type="button" aria-label="Bagikan video" className="rounded-full bg-black/50 px-3 py-2 text-center text-xl" onClick={() => void sharePost(post)}>↗<span className="block text-[10px]">Bagikan</span></button>
