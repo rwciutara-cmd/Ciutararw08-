@@ -204,7 +204,7 @@ export function Rells() {
       <p className="text-xs text-slate-500">Status saat ini: {profile?.status === 'approved' ? 'Disetujui' : profile?.status === 'rejected' ? 'Ditolak' : profile?.status === 'disabled' ? 'Dinonaktifkan' : 'Menunggu persetujuan'}</p>
     </div>}
 
-    {approved && <form className="absolute right-3 top-16 z-40 grid max-h-[80svh] w-[min(90vw,380px)] gap-3 overflow-y-auto rounded-xl bg-white p-4 text-slate-900 shadow-lg" onSubmit={upload}>
+    {approved && <form className="card grid gap-3 text-slate-900" onSubmit={upload}>
       <h2 className="text-lg font-bold">Bagikan video Anda</h2>
       <label className="grid gap-1 text-sm font-medium">Pilih video
         <input className="inp" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" required onChange={e => setVideo(e.target.files?.[0] ?? null)} />
