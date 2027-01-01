@@ -10,6 +10,7 @@ type VideoPost = {
   caption: string
   media_path: string
   created_at: string
+  status: string
 }
 type VideoComment = {
   id: string
@@ -42,8 +43,10 @@ export function Rells() {
   async function loadFeed() {
     if (!sb) { setLoading(false); return }
     setLoading(true)
+    let feedQuery = sb.from('rells_posts').select('*').order('created_at', { ascending: false })
+    if (!isRw) feedQuery = feedQuery.eq('status', 'approved')
     const [p, c, l] = await Promise.all([
-      sb.from('rells_posts').select('*').order('created_at', { ascending: false }),
+      feedQuery,
       sb.from('rells_comments').select('*').order('created_at', { ascending: true }),
       sb.from('rells_likes').select('id,post_id,user_id')
     ])
@@ -85,7 +88,8 @@ export function Rells() {
       author_id: uid,
       author_name: profile.full_name || 'Warga Ciutara',
       caption: caption.trim(),
-      media_path: path
+      media_path: path,
+      status: 'pending'
     })
     if (inserted.error) {
       await sb.storage.from('08rells-media').remove([path])
@@ -95,7 +99,7 @@ export function Rells() {
     setVideo(null); setCaption('')
     form.reset()
     setSending(false)
-    setMessage('Video berhasil diposting di 08Rells.')
+    setMessage('Video berhasil dikirim dan menunggu pemeriksaan Admin RW 08 sebelum ditampilkan.')
     await loadFeed()
   }
 
@@ -163,6 +167,14 @@ export function Rells() {
     setMessage(removed.error ? 'Postingan terhapus, tetapi file video perlu dibersihkan Admin.' : 'Video berhasil dihapus.')
   }
 
+  async function reviewPost(post: VideoPost, status: 'approved' | 'rejected') {
+    if (!sb || !isRw) return
+    const result = await sb.from('rells_posts').update({ status }).eq('id', post.id)
+    if (result.error) return setMessage('Status video gagal diperbarui: ' + result.error.message)
+    setMessage(status === 'approved' ? 'Video disetujui dan ditampilkan.' : 'Video ditolak.')
+    await loadFeed()
+  }
+
   async function deleteComment(comment: VideoComment) {
     if (!sb || !confirm('Hapus komentar ini?')) return
     const result = await sb.from('rells_comments').delete().eq('id', comment.id)
@@ -223,10 +235,10 @@ export function Rells() {
           </video>
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
           <div className="absolute bottom-4 left-4 right-16 z-10 grid gap-2">
-            <p className="font-bold drop-shadow">{post.author_name || 'Warga Ciutara'}</p>
+            <p className="font-bold drop-shadow">{post.author_name || 'Warga Ciutara'}{isRw && post.status !== 'approved' ? ` · ${post.status === 'pending' ? 'MENUNGGU' : 'DITOLAK'}` : ''}</p>
             {post.caption && <p className="line-clamp-4 whitespace-pre-line text-sm drop-shadow">{post.caption}</p>}
             <p className="text-xs text-white/75">{new Date(post.created_at).toLocaleDateString('id-ID')} · {likeCount} suka · {postComments.length} komentar</p>
-            {canDelete && <button type="button" className="w-fit rounded-full bg-red-600/90 px-3 py-1 text-xs font-semibold" onClick={() => void deletePost(post)}>Hapus video</button>}
+            {isRw && post.status !== 'approved' && <div className="flex flex-wrap gap-2"><button type="button" className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold" onClick={() => void reviewPost(post, 'approved')}>Setujui video</button><button type="button" className="rounded-full bg-amber-600 px-3 py-1 text-xs font-semibold" onClick={() => void reviewPost(post, 'rejected')}>Tolak video</button></div>}{canDelete && <button type="button" className="w-fit rounded-full bg-red-600/90 px-3 py-1 text-xs font-semibold" onClick={() => void deletePost(post)}>Hapus video</button>}
           </div>
           <div className="absolute bottom-24 right-3 z-20 flex flex-col items-center gap-4">
             {approved && <button type="button" aria-label="Suka video" className="rounded-full bg-black/50 px-3 py-2 text-center text-xl" onClick={() => void toggleLike(post)}>👍<span className="block text-[10px]">{likeCount}</span></button>}
@@ -247,5 +259,41 @@ export function Rells() {
       })}
       </div>
     </div>
+  </section>
+}
+
+
+export function RellsAdmin() {
+  const { roles } = useAuth()
+  const allowed = roles.some(r => r.role === 'super_owner' || r.role === 'admin_rw')
+  const [rows, setRows] = useState<VideoPost[]>([])
+  const [message, setMessage] = useState('')
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    if (!sb || !allowed) return
+    let active = true
+    sb.from('rells_posts').select('*').neq('status', 'approved').order('created_at', { ascending: false })
+      .then(r => { if (!active) return; setRows((r.data ?? []) as VideoPost[]); if (r.error) setMessage(r.error.message) })
+    return () => { active = false }
+  }, [allowed, tick])
+  if (!allowed) return null
+  async function review(post: VideoPost, status: 'approved' | 'rejected') {
+    const r = await sb!.from('rells_posts').update({ status }).eq('id', post.id)
+    setMessage(r.error?.message ?? (status === 'approved' ? 'Video disetujui.' : 'Video ditolak.'))
+    if (!r.error) setTick(x => x + 1)
+  }
+  return <section className="grid gap-3">
+    <h2>Pemantauan Video — Galeri Video</h2>
+    {message && <p role="status" className="text-sm">{message}</p>}
+    {rows.map(post => <article key={post.id} className="card grid gap-2">
+      <div className="flex items-center justify-between gap-2"><b>{post.author_name}</b><span className="text-xs text-slate-500">{post.status}</span></div>
+      <p className="text-sm">{post.caption || 'Tanpa keterangan'}</p>
+      <video className="max-h-80 w-full rounded-xl bg-black" controls playsInline preload="metadata" src={sb!.storage.from('08rells-media').getPublicUrl(post.media_path).data.publicUrl} />
+      <div className="flex flex-wrap gap-2">
+        {post.status !== 'approved' && <button className="btn-alt" onClick={() => void review(post, 'approved')}>Setujui / Tampilkan</button>}
+        {post.status !== 'rejected' && <button className="btn-alt" onClick={() => void review(post, 'rejected')}>Tolak</button>}
+      </div>
+    </article>)}
+    {!rows.length && <p className="text-sm text-slate-500">Tidak ada video yang menunggu pemeriksaan.</p>}
   </section>
 }
