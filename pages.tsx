@@ -10,24 +10,16 @@ import { ActivityPublic } from './activity'
 import { Update08 } from './update08'
 
 export function Beranda() {
-  const { uid, login, error } = useAuth()
   const branding = useSiteSettings()
-  return <div className="grid gap-5">
-    <section className="relative overflow-hidden rounded-2xl">
-      <img src={assetUrl(branding.banner_url)} alt="Banner WARGA RW 08 Kampung Ciutara" className="h-56 w-full object-cover sm:h-72" />
-      <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-navy/90 to-transparent p-5 text-white">
-        <p className="text-2xl font-extrabold sm:text-3xl">{branding.home_title || 'WARGA RW 08'}</p>
-        <p>{branding.home_tagline || 'Pusat Informasi, Kegiatan, dan Kebersamaan Warga Ciutara'}</p>
-        {!uid && <button className="btn mt-3 w-fit" onClick={login} disabled={!sb}>Masuk dengan Google untuk posting</button>}
-        {!uid && error && <p role="alert" className="mt-2 text-sm">{error}</p>}
+  return <div className="grid gap-3">
+    <section className="relative -mx-4 -mt-4 overflow-hidden sm:mx-0 sm:mt-0 sm:rounded-2xl">
+      <img src={assetUrl(branding.banner_url)} alt="Banner WARGA RW 08 Kampung Ciutara" className="h-48 w-full object-cover sm:h-64" />
+      <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-slate-950/80 via-transparent to-transparent p-4 text-white">
+        <p className="text-2xl font-extrabold sm:text-3xl">{branding.home_title || 'WARGA RW 08 CIUTARA'}</p>
+        <p className="text-sm">{branding.home_tagline || 'Bersama Membangun Lingkungan yang Lebih Baik'}</p>
       </div>
     </section>
     <Update08 />
-    <section className="grid gap-2">
-      <div><h2 className="text-xl font-bold">Seluruh Kegiatan Warga RW 08</h2><p className="text-sm text-slate-600">Agenda, dokumentasi, dan aktivitas lingkungan yang telah dipublikasikan pengurus.</p></div>
-      <ActivityPublic limit={100} heading={false} />
-      <Link to="/kegiatan" className="text-sm font-semibold text-daun">Lihat seluruh kegiatan →</Link>
-    </section>
   </div>
 }
 function Sambutan() {
