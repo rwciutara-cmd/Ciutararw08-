@@ -14,7 +14,7 @@ type UmkmPost = {
 type FeedPost = {
   id: string; author: string; body: string; created_at: string;
   media_url: string | null; media_type: 'image' | 'video' | null;
-  kind: 'status' | 'umkm'; source: 'status' | 'umkm'
+  kind: 'status' | 'umkm'; source: 'status' | 'umkm'; status: string
 }
 
 function waktu(value: string) {
@@ -37,21 +37,21 @@ export function Update08() {
     let active = true
     void (async () => {
       const [s, u] = await Promise.all([
-        sb.from('update08_status').select('*').eq('status', 'approved').order('created_at', { ascending: false }),
+        sb.from('update08_status').select('*').or(uid ? `status.eq.approved,author_id.eq.${uid}` : 'status.eq.approved').order('created_at', { ascending: false }),
         sb.from('umkm_usaha').select('id,nama_usaha,nama_pemilik,deskripsi,foto_url,status,created_at').eq('status', 'approved').order('created_at', { ascending: false })
       ])
       if (!active) return
       if (s.error || u.error) setMessage('Sebagian postingan belum dapat dimuat. ' + (s.error?.message || u.error?.message || ''))
       const statusRows = ((s.data ?? []) as StatusPost[]).map(p => ({
         id: p.id, author: p.author_name || 'Warga RW 08', body: p.body, created_at: p.created_at,
-        media_url: p.media_url ?? null, media_type: p.media_type ?? null,
+        media_url: p.media_url ?? null, media_type: p.media_type ?? null, status: p.status,
         kind: p.post_type === 'umkm' ? 'umkm' as const : 'status' as const, source: 'status' as const
       }))
       const usahaRows = ((u.data ?? []) as UmkmPost[]).map(p => ({
         id: 'umkm-' + p.id, author: p.nama_pemilik || p.nama_usaha || 'UMKM Warga RW 08',
         body: (p.nama_usaha ? p.nama_usaha + '\\n' : '') + p.deskripsi,
         created_at: p.created_at, media_url: p.foto_url, media_type: p.foto_url ? 'image' as const : null,
-        kind: 'umkm' as const, source: 'umkm' as const
+        kind: 'umkm' as const, source: 'umkm' as const, status: 'approved'
       }))
       setRows([...statusRows, ...usahaRows].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at)))
     })()
@@ -118,17 +118,17 @@ export function Update08() {
       {rows.length ? rows.map(p => <article id={"post-"+p.id} key={p.source + p.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center gap-3 p-4">
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sky-100 font-bold text-sky-800">{p.author.slice(0,1).toUpperCase()}</div>
-          <div className="min-w-0"><b className="block truncate text-sm text-slate-900">{p.author}</b><span className="text-xs text-slate-500">{waktu(p.created_at)} · {p.kind === 'umkm' ? 'UMKM' : 'Warga'}</span></div>
+          <div className="min-w-0"><b className="block truncate text-sm text-slate-900">{p.author}</b><span className="text-xs text-slate-500">{waktu(p.created_at)} · {p.kind === 'umkm' ? 'UMKM' : 'Warga'}{p.status === 'pending' ? ' · Menunggu persetujuan Admin' : ''}</span></div>
         </div>
         {p.body && <p className="whitespace-pre-line px-4 pb-3 text-sm leading-6 text-slate-800">{p.body}</p>}
         {p.media_url && (p.media_type === 'video' ? <video className="max-h-[560px] w-full bg-black" src={p.media_url} controls playsInline preload="metadata" /> : <img className="max-h-[560px] w-full bg-slate-50 object-contain" src={p.media_url} alt="Foto postingan warga" loading="lazy" />)}
-        <div className="flex items-center justify-between border-t px-3 py-2 text-xs text-slate-500"><span>👍 ❤️ Warga RW 08</span><span>{p.kind === 'umkm' ? 'UMKM warga' : 'Update08'}</span></div>
+        <div className="flex items-center justify-between border-t px-3 py-2 text-xs text-slate-500"><span>{p.status === 'pending' ? '🕒 Hanya Anda yang dapat melihat · Menunggu Admin' : '👍 ❤️ Warga RW 08'}</span><span>{p.kind === 'umkm' ? 'UMKM warga' : 'Update08'}</span></div>
         <div className="grid grid-cols-3 border-t border-slate-100 text-sm font-semibold text-slate-600">
           <button type="button" className="p-3" onClick={e => e.currentTarget.classList.toggle('text-blue-600')}>👍 Suka</button>
           <button type="button" className="p-3" onClick={() => alert('Fitur komentar belum diaktifkan.')}>💬 Komentar</button>
           <button type="button" className="p-3" onClick={() => { const url=window.location.origin+window.location.pathname+'#post-'+encodeURIComponent(p.id); const text=(p.body || 'Postingan warga RW 08')+' '+url; if(navigator.share) void navigator.share({title:'WARGA RW 08 Ciutara',text,url}).catch(()=>{}); else window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer') }}>↗ Bagikan</button>
         </div>
-      </article>) : <p className="card text-sm text-slate-500">Belum ada postingan yang disetujui Admin.</p>}
+      </article>) : <p className="card text-sm text-slate-500">Belum ada postingan. Kiriman Anda akan tampil di sini setelah dikirim; kiriman baru menunggu persetujuan Admin.</p>}
     </section>
   </div>
 }
