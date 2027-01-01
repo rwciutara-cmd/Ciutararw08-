@@ -187,7 +187,7 @@ export function Rells() {
   return <section className="mx-auto grid max-w-3xl gap-5">
     <header className="rounded-2xl bg-navy p-5 text-white">
       <p className="text-sm font-semibold text-green-300">VIDEO WARGA KAMPUNG CIUTARA</p>
-      <h1 className="mt-1 text-3xl font-bold">08Rells</h1>
+      <h1 className="mt-1 text-3xl font-bold">Galeri Video</h1><p className="mt-1 text-xs font-semibold text-green-300">08RELLS · REELS WARGA CIUTARA</p>
       <p className="mt-2 text-sm text-white/85">Tempat berbagi video kegiatan, cerita, dan momen warga. Saling menghargai dan gunakan dengan bijak.</p>
     </header>
 
