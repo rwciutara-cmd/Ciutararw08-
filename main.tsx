@@ -37,8 +37,9 @@ function Layout() {
     if (description) description.setAttribute('content',
       `${label} WARGA RW 08 Kampung Ciutara, Desa Pondokkaso Landeuh, Kecamatan Parungkuda, Kabupaten Sukabumi.`)
   }, [pathname])
+  const immersiveVideo = pathname === '/08rells'
   return <div className="flex min-h-screen flex-col">
-    <header className="bg-navy text-white">
+    {!immersiveVideo && <header className="bg-navy text-white">
       <div className="mx-auto flex max-w-5xl items-center justify-between p-3">
         <Link to="/" className="flex items-center gap-2 font-bold"><img src={assetUrl('logo.svg')} alt="" className="h-9 w-9 rounded-lg ring-1 ring-white/30" />WARGA RW 08</Link>
         <div className="flex gap-3"><Link to="/akun" className="font-semibold">{uid ? 'Akun' : 'Masuk'}</Link>
@@ -47,10 +48,10 @@ function Layout() {
       <nav onClick={() => setOpen(false)} className={`${open ? 'grid' : 'hidden'} mx-auto max-w-5xl gap-1 px-3 pb-3 md:flex md:flex-wrap md:gap-4`}>
         {MENU.map(([to, l]) => <NavLink key={to} to={to} className={({ isActive }) => isActive ? 'font-bold text-green-300' : ''}>{l}</NavLink>)}
       </nav>
-    </header>
-    <main key={pathname} className="mx-auto w-full max-w-5xl flex-1 p-4">
+    </header>}
+    <main key={pathname} className={immersiveVideo ? 'w-full flex-1 p-0' : 'mx-auto w-full max-w-5xl flex-1 p-4'}>
       <Routes>
-        <Route path="/" element={<Beranda />} />
+        <Route path="/" element={<><Beranda /><div className="mt-6"><Update08 /></div></>} />
         <Route path="/profil" element={<Profil />} />
         <Route path="/kegiatan" element={<><Halaman judul="Agenda Kegiatan" kind="agenda" /><div className="mt-8"><ActivityPublic /></div></>} />
         <Route path="/phbn" element={<Halaman judul="Peringatan Hari Besar Nasional" sections={['phbn']} />} />
@@ -77,11 +78,11 @@ function Layout() {
 <Route path="*" element={<p>Halaman tidak ditemukan.</p>} />
       </Routes>
     </main>
-    <footer className="bg-navy p-4 text-center text-sm text-white">
+    {!immersiveVideo && <footer className="bg-navy p-4 text-center text-sm text-white">
       <p><Link to="/tentang">Tentang</Link> · <Link to="/tata-tertib">Tata Tertib</Link> · <Link to="/privasi">Privasi</Link> · <Link to="/catatan-khusus">Catatan Khusus</Link></p>
       <p className="opacity-70">Kampung Ciutara, Desa Pondokkaso Landeuh, Kecamatan Parungkuda, Kabupaten Sukabumi</p>
       <div className="mx-auto mt-3 w-full max-w-xl text-center"><ContactPublic /></div>
-    </footer>
+    </footer>}
   </div>
 }
 createRoot(document.getElementById('root')!).render(
