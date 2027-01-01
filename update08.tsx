@@ -89,16 +89,16 @@ export function Update08() {
   }
 
   return <div className="mx-auto grid max-w-2xl gap-4">
-    <section className="rounded-3xl bg-gradient-to-br from-[#102b55] via-[#176b55] to-[#78a83d] p-5 text-white shadow-lg">
-      <p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-100">Ruang berbagi warga</p>
-      <h1 className="mt-1 text-4xl font-black">UPDATE<span className="text-lime-300">08</span></h1>
-      <p className="mt-2 text-sm text-white/90">Satu beranda untuk kabar warga, foto, video, dan promosi UMKM Kampung Ciutara.</p>
+    <section className="flex gap-3 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+      <a href="#buat-postingan" className="flex min-w-[76px] flex-col items-center gap-1 text-center text-xs font-semibold"><span className="grid h-16 w-16 place-items-center rounded-full border-[3px] border-blue-600 bg-slate-100 text-3xl text-blue-600">＋</span>Buat Postingan</a>
+      {rows.slice(0,5).map(p => <a key={p.source+p.id} href={"#post-"+p.id} className="flex min-w-[76px] flex-col items-center gap-1 text-center text-xs font-semibold"><span className="grid h-16 w-16 place-items-center overflow-hidden rounded-full border-[3px] border-blue-600 bg-slate-100 text-2xl">{p.media_url ? "📷" : "👤"}</span><span className="max-w-[76px] truncate">{p.kind === "umkm" ? "UMKM" : "Update08"}</span></a>)}
+      <a href="/08rells" className="flex min-w-[76px] flex-col items-center gap-1 text-center text-xs font-semibold"><span className="grid h-16 w-16 place-items-center rounded-full border-[3px] border-blue-600 bg-slate-100 text-2xl">🎬</span>Galeri08</a>
+      <a href="/kegiatan" className="flex min-w-[76px] flex-col items-center gap-1 text-center text-xs font-semibold"><span className="grid h-16 w-16 place-items-center rounded-full border-[3px] border-blue-600 bg-slate-100 text-2xl">📅</span>Kegiatan RW</a>
     </section>
-
-    <section className="card grid gap-3">
+    <section id="buat-postingan" className="card grid gap-3 rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center gap-3">
         <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-emerald-100 text-lg font-bold text-emerald-800">{profile?.full_name?.slice(0,1)?.toUpperCase() || 'W'}</div>
-        <div><h2 className="font-bold">Buat postingan</h2><p className="text-xs text-slate-500">Bagikan kabar kepada warga RW 08</p></div>
+        <div><h2 className="font-bold">Apa yang ingin Anda bagikan?</h2><p className="text-xs text-slate-500">Bagikan kabar kepada warga RW 08</p></div>
       </div>
       {loading ? <p className="text-sm text-slate-500">Memeriksa akun…</p> : !uid ? <div className="grid gap-2"><p className="text-sm text-slate-600">Semua orang dapat melihat beranda. Masuk dengan Google untuk membuat status, foto, video, atau promosi UMKM.</p><button className="btn w-fit" onClick={() => void login()}>Masuk dengan Google</button></div> : !approved ? <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Akun Google Anda perlu melengkapi profil dan disetujui Admin RW sebelum dapat membuat postingan.</p> : <form className="grid gap-3" onSubmit={submit}>
         <textarea className="inp min-h-24" rows={3} maxLength={3000} value={body} onChange={e => setBody(e.target.value)} placeholder="Apa yang ingin Anda bagikan hari ini?" />
