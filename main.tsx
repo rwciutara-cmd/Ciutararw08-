@@ -12,7 +12,7 @@ import { ActivityFinancePublic, ActivityPublic } from './activity'
 import { Iklan } from './iklan'
 import { KritikSaran } from './kritik-saran'
 import { Rells } from './08rells'
-const MENU = [['/', 'Beranda'], ['/profil', 'Profil RW'], ['/kegiatan', 'Kegiatan'], ['/phbn', 'PHBN'], ['/phbi', 'PHBI'], ['/informasi', 'Informasi'], ['/kebersihan', 'Kebersihan'], ['/dkm', 'DKM'], ['/pemuda', 'Pemuda'], ['/pembangunan', 'Pembangunan'], ['/keuangan', 'Keuangan'], ['/dokumentasi', 'Dokumentasi'], ['/pelanggaran', 'Pelaporan'], ['/catatan-khusus', 'Catatan Khusus'], ['/iklan', 'UMKM Usaha Warga Ciutara'], ['/kritik-saran', 'Kritik dan Saran'], ['/08rells', '08Rells']]
+const MENU = [['/profil', 'Profil'], ['/', 'Beranda'], ['/kegiatan', 'Kegiatan'], ['/catatan-khusus', 'Catatan'], ['/iklan', 'UMKM'], ['/08rells', 'Video']]
 function Layout() {
   const [open, setOpen] = useState(false)
   const { uid } = useAuth()
