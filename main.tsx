@@ -51,7 +51,7 @@ function Layout() {
     </header>}
     <main key={pathname} className={immersiveVideo ? 'w-full flex-1 p-0' : 'mx-auto w-full max-w-5xl flex-1 p-4'}>
       <Routes>
-        <Route path="/" element={<><Beranda /><div className="mt-6"><Update08 /></div></>} />
+        <Route path="/" element={<Beranda />} />
         <Route path="/profil" element={<Profil />} />
         <Route path="/kegiatan" element={<><Halaman judul="Agenda Kegiatan" kind="agenda" /><div className="mt-8"><ActivityPublic /></div></>} />
         <Route path="/phbn" element={<Halaman judul="Peringatan Hari Besar Nasional" sections={['phbn']} />} />
