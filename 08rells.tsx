@@ -181,17 +181,18 @@ export function Rells() {
 
     {message && <p role="status" className="card text-sm">{message}</p>}
     <div className="grid gap-3">
-      <div><h2 className="text-xl font-bold">Video Warga</h2><p className="text-sm text-slate-600">Video terbaru tampil lebih dahulu.</p></div>
+      <div><h2 className="text-xl font-bold">Video Warga</h2><p className="text-sm text-slate-600">Geser ke atas atau bawah untuk melihat video berikutnya.</p></div>
       {loading && <p className="text-sm text-slate-500">Memuat video…</p>}
       {!loading && posts.length === 0 && <p className="card text-sm text-slate-500">Belum ada video. Jadilah warga pertama yang berbagi!</p>}
+      <div className="max-h-[calc(100svh-9rem)] snap-y snap-mandatory space-y-4 overflow-y-auto overscroll-contain rounded-xl">
       {posts.map(post => {
         const videoUrl = sb!.storage.from('08rells-media').getPublicUrl(post.media_path).data.publicUrl
         const postComments = comments.filter(x => x.post_id === post.id)
         const likeCount = likes.filter(x => x.post_id === post.id).length
         const liked = !!uid && likes.some(x => x.post_id === post.id && x.user_id === uid)
         const canDelete = isRw || post.author_id === uid
-        return <article key={post.id} className="card grid gap-0 overflow-hidden p-0">
-          <video className="max-h-[560px] w-full bg-black" controls playsInline preload="metadata" src={videoUrl}>
+        return <article key={post.id} className="card snap-start grid gap-0 overflow-hidden p-0">
+          <video className="mx-auto aspect-[9/16] max-h-[72svh] w-full max-w-[420px] bg-black object-contain" controls playsInline preload="metadata" src={videoUrl}>
             Browser Anda tidak mendukung pemutar video.
           </video>
           <div className="grid gap-3 p-4">
@@ -223,6 +224,7 @@ export function Rells() {
           </div>
         </article>
       })}
+      </div>
     </div>
   </section>
 }
