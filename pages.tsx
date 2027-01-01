@@ -7,60 +7,26 @@ import { usePageContent } from './site'
 import { useSiteSettings } from './settings'
 import { ServiceSchedule } from './service'
 import { ActivityPublic } from './activity'
+import { Update08 } from './update08'
 
 export function Beranda() {
   const { uid, login, error } = useAuth()
   const branding = useSiteSettings()
-  const ruang = [
-    { icon: '🏘️', title: 'Profil RW', desc: 'Kenali pengurus dan lingkungan RW 08.', to: '/profil' },
-    { icon: '🤝', title: 'Pemuda', desc: 'Aktivitas, program, dan kebersamaan pemuda.', to: '/pemuda' },
-    { icon: '🕌', title: 'DKM', desc: 'Informasi masjid dan kegiatan keagamaan.', to: '/dkm' },
-    { icon: '🇮🇩', title: 'PHBN', desc: 'Peringatan hari besar nasional.', to: '/phbn' },
-    { icon: '🌙', title: 'PHBI', desc: 'Peringatan hari besar Islam.', to: '/phbi' },
-    { icon: '📅', title: 'Kegiatan RW', desc: 'Agenda dan kegiatan warga terbaru.', to: '/kegiatan' },
-    { icon: '🛍️', title: 'Update08', desc: 'Status warga dan promosi UMKM yang tampil di beranda.', to: '/' },
-    { icon: '🎬', title: 'Galeri08', desc: 'Video warga layar penuh seperti Reels.', to: '/08rells' },
-    { icon: '📷', title: 'Dokumentasi', desc: 'Arsip foto dan dokumentasi kegiatan.', to: '/dokumentasi' },
-    { icon: '💰', title: 'Keuangan', desc: 'Informasi keuangan RW yang dipublikasikan.', to: '/keuangan' },
-    { icon: '📢', title: 'Informasi', desc: 'Pengumuman dan informasi warga.', to: '/informasi' },
-    { icon: '💬', title: 'Kritik dan Saran', desc: 'Sampaikan masukan untuk RW 08.', to: '/kritik-saran' },
-  ]
-  return <div className="grid gap-6">
+  return <div className="grid gap-5">
     <section className="relative overflow-hidden rounded-2xl">
-      <img src={assetUrl(branding.banner_url)} alt="Banner WARGA RW 08 Kampung Ciutara" className="h-72 w-full object-cover" />
+      <img src={assetUrl(branding.banner_url)} alt="Banner WARGA RW 08 Kampung Ciutara" className="h-56 w-full object-cover sm:h-72" />
       <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-navy/90 to-transparent p-5 text-white">
-        <p className="text-3xl font-extrabold">{branding.home_title || 'WARGA RW 08'}</p>
+        <p className="text-2xl font-extrabold sm:text-3xl">{branding.home_title || 'WARGA RW 08'}</p>
         <p>{branding.home_tagline || 'Pusat Informasi, Kegiatan, dan Kebersamaan Warga Ciutara'}</p>
-        <div className="mt-3">{uid ? <Link to="/akun" className="btn">Buka akun saya</Link> : <button className="btn" onClick={login} disabled={!sb}>Login dengan Google</button>}</div>
+        {!uid && <button className="btn mt-3 w-fit" onClick={login} disabled={!sb}>Masuk dengan Google untuk posting</button>}
         {!uid && error && <p role="alert" className="mt-2 text-sm">{error}</p>}
       </div>
     </section>
-    <Sambutan />
-    <section className="grid gap-3">
-      <div>
-        <h2 className="text-xl font-bold">Jelajahi RW 08</h2>
-        <p className="text-sm text-slate-600">Pilih bagian yang ingin Anda lihat. Setiap bidang memiliki halaman dan informasi tersendiri.</p>
-      </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {ruang.map(item => <Link key={item.to} to={item.to} className="card group flex min-h-32 flex-col gap-2 transition hover:-translate-y-0.5 hover:border-daun hover:shadow-md">
-          <span className="text-3xl" aria-hidden="true">{item.icon}</span>
-          <span className="font-bold text-navy group-hover:text-daun">{item.title}</span>
-          <span className="text-xs leading-5 text-slate-600">{item.desc}</span>
-        </Link>)}
-      </div>
-    </section>
-    <section className="grid gap-4 md:grid-cols-2">
-      <Link to="/08rells" className="group relative flex min-h-52 flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#102b55] via-[#176b55] to-[#78a83d] p-5 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg">
-        <div className="pointer-events-none absolute -right-5 -top-8 text-8xl opacity-15" aria-hidden="true">✦</div>
-        <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-100">Lapak & kreativitas warga</p><h2 className="mt-2 text-3xl font-black">GALERY<span className="text-lime-300">08</span></h2><p className="mt-2 max-w-xs text-sm text-white/90">Jualan, berbagi foto, dan video hiburan warga Ciutara.</p></div>
-        <span className="mt-5 inline-flex w-fit rounded-full bg-white px-4 py-2 text-sm font-bold text-emerald-950 group-hover:bg-lime-200">Buka Galeri08 →</span>
-      </Link>
-      <div>
-        <h2 className="mb-2">Seluruh kegiatan warga RW 08</h2>
-        <p className="mb-2 text-sm text-slate-600">Agenda, dokumentasi, dan aktivitas lingkungan yang telah dipublikasikan pengurus.</p>
-        <ActivityPublic limit={100} heading={false} />
-        <Link to="/kegiatan" className="mt-2 inline-block text-sm font-semibold text-daun">Buka halaman kegiatan →</Link>
-      </div>
+    <Update08 />
+    <section className="grid gap-2">
+      <div><h2 className="text-xl font-bold">Seluruh Kegiatan Warga RW 08</h2><p className="text-sm text-slate-600">Agenda, dokumentasi, dan aktivitas lingkungan yang telah dipublikasikan pengurus.</p></div>
+      <ActivityPublic limit={100} heading={false} />
+      <Link to="/kegiatan" className="text-sm font-semibold text-daun">Lihat seluruh kegiatan →</Link>
     </section>
   </div>
 }
