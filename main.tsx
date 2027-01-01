@@ -7,7 +7,7 @@ import { appUrl, assetUrl } from './lib'
 import { Beranda, Halaman, Profil, Tentang, Tertib, Privasi, CatatanKhusus } from './pages'
 import { Akun } from './account'
 import { Admin, Owner } from './admin'
-import { ContactPublic } from './settings'
+import { ContactPublic, useSiteSettings } from './settings'
 import { ActivityFinancePublic, ActivityPublic } from './activity'
 import { Iklan } from './iklan'
 import { KritikSaran } from './kritik-saran'
@@ -17,6 +17,7 @@ const MENU = [['/profil', 'Profil'], ['/', 'Beranda'], ['/kegiatan', 'Kegiatan']
 function Layout() {
   const [open, setOpen] = useState(false)
   const { uid } = useAuth()
+  const branding = useSiteSettings()
   const { pathname } = useLocation()
   useEffect(() => {
     const labels: Record<string, string> = {
@@ -39,15 +40,33 @@ function Layout() {
   }, [pathname])
   const immersiveVideo = pathname === '/08rells'
   return <div className="flex min-h-screen flex-col">
-    {!immersiveVideo && <header className="bg-navy text-white">
-      <div className="mx-auto flex max-w-5xl items-center justify-between p-3">
-        <Link to="/" className="flex items-center gap-2 font-bold"><img src={assetUrl('logo.svg')} alt="" className="h-9 w-9 rounded-lg ring-1 ring-white/30" />WARGA RW 08</Link>
-        <div className="flex gap-3"><Link to="/akun" className="font-semibold">{uid ? 'Akun' : 'Masuk'}</Link>
-          <button className="md:hidden" aria-expanded={open} onClick={() => setOpen(!open)}>☰ Menu</button></div>
-      </div>
-      <nav onClick={() => setOpen(false)} className={`${open ? 'grid' : 'hidden'} mx-auto max-w-5xl gap-1 px-3 pb-3 md:flex md:flex-wrap md:gap-4`}>
-        {MENU.map(([to, l]) => <NavLink key={to} to={to} className={({ isActive }) => isActive ? 'font-bold text-green-300' : ''}>{l}</NavLink>)}
+    {!immersiveVideo && <header className="sticky top-0 z-30 border-b border-slate-200 bg-white text-slate-700 shadow-sm">
+      {pathname === '/' && <section className="relative h-44 overflow-hidden sm:h-56">
+        <img src={assetUrl(branding.banner_url)} alt="Kampung Ciutara RW 08" className="h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-slate-950/10" />
+        <div className="absolute inset-x-0 top-3 flex items-center justify-between px-4">
+          <img src={assetUrl('logo.svg')} alt="RW 08 Ciutara" className="h-12 w-12 rounded-xl border border-white/70 bg-white/80 p-1" />
+          <div className="flex items-center gap-4 text-xl text-white"><Link to="/informasi" aria-label="Cari">⌕</Link><Link to="/akun" aria-label="Notifikasi">♧</Link><Link to="/akun" aria-label="Akun" className="grid h-10 w-10 place-items-center rounded-full border-2 border-white bg-blue-900 text-sm font-bold">{uid ? 'W' : '👤'}</Link></div>
+        </div>
+        <div className="absolute bottom-4 left-4 right-4 text-white">
+          <p className="text-2xl font-black drop-shadow sm:text-3xl">{branding.home_title || 'RW 08 CIUTARA'}</p>
+          <p className="text-sm font-semibold drop-shadow">{branding.home_tagline || 'Bersama Membangun Lingkungan yang Lebih Baik'}</p>
+        </div>
+      </section>}
+      <nav className="mx-auto flex max-w-5xl items-stretch justify-around overflow-x-auto" aria-label="Navigasi utama">
+        {[
+          ['/', '⌂', 'Beranda'], ['/kegiatan', '▣', 'Kegiatan'], ['/profil', '♟', 'Warga'],
+          ['/iklan', '▤', 'UMKM'], ['/08rells', '▧', 'Galeri']
+        ].map(([to, icon, label]) => <NavLink key={to} to={to} className={({isActive}) => 'flex min-w-[62px] flex-1 flex-col items-center gap-1 border-b-[3px] px-2 py-2 text-xs font-semibold ' + (isActive ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-600')}>
+          <span className="text-xl leading-5">{icon}</span><span>{label}</span>
+        </NavLink>)}
+        <button type="button" onClick={() => setOpen(!open)} className={'flex min-w-[62px] flex-1 flex-col items-center gap-1 border-b-[3px] px-2 py-2 text-xs font-semibold ' + (open ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-600')}><span className="text-xl leading-5">•••</span><span>Lainnya</span></button>
       </nav>
+      {open && <div className="grid grid-cols-3 gap-2 border-t bg-white p-3 text-center text-xs font-semibold">
+        <Link to="/akun" onClick={()=>setOpen(false)} className="rounded-xl bg-slate-50 p-3">Akun</Link>
+        <Link to="/catatan-khusus" onClick={()=>setOpen(false)} className="rounded-xl bg-slate-50 p-3">Catatan</Link>
+        <Link to="/kritik-saran" onClick={()=>setOpen(false)} className="rounded-xl bg-slate-50 p-3">Kritik & Saran</Link>
+      </div>}
     </header>}
     <main key={pathname} className={immersiveVideo ? 'w-full flex-1 p-0' : 'mx-auto w-full max-w-5xl flex-1 p-4'}>
       <Routes>
