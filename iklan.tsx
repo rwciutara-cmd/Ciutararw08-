@@ -162,7 +162,7 @@ export function Iklan() {
       {foto && <p className="text-xs text-slate-600">Foto dipilih: {foto.name}</p>}
       <button className="btn" disabled={sending}>{sending ? 'Mengirim...' : 'Kirim usaha saya'}</button>
       {pesan && <p role="status" className="text-sm">{pesan}</p>}
-      <p className="text-xs text-slate-500">Postingan langsung tampil di halaman UMKM. Warga maupun Admin RW dapat menghapus postingan yang tidak sesuai.</p>
+      <p className="text-xs text-slate-500">Kiriman akan tampil setelah disetujui Admin RW 08. Hanya Admin RW dan Super Owner yang dapat menghapus postingan.</p>
     </form>}
 
     <section className="grid gap-3">
