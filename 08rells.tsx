@@ -99,6 +99,20 @@ export function Rells() {
     await loadFeed()
   }
 
+  async function sharePost(post: VideoPost) {
+    const url = window.location.origin + appUrl('08rells') + '?video=' + encodeURIComponent(post.id)
+    const title = 'Video warga Ciutara'
+    try {
+      if (navigator.share) await navigator.share({ title, text: post.caption || title, url })
+      else {
+        await navigator.clipboard.writeText(url)
+        setCommentMessage(p => ({ ...p, [post.id]: 'Tautan video berhasil disalin untuk dibagikan.' }))
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name !== 'AbortError') setCommentMessage(p => ({ ...p, [post.id]: 'Belum berhasil membagikan video.' }))
+    }
+  }
+
   async function toggleLike(post: VideoPost) {
     if (!sb || !uid || !approved) return
     const existing = likes.find(x => x.post_id === post.id && x.user_id === uid)
@@ -184,31 +198,38 @@ export function Rells() {
       <div><h2 className="text-xl font-bold">Video Warga</h2><p className="text-sm text-slate-600">Geser ke atas atau bawah untuk melihat video berikutnya.</p></div>
       {loading && <p className="text-sm text-slate-500">Memuat video…</p>}
       {!loading && posts.length === 0 && <p className="card text-sm text-slate-500">Belum ada video. Jadilah warga pertama yang berbagi!</p>}
-      <div className="max-h-[calc(100svh-9rem)] snap-y snap-mandatory space-y-4 overflow-y-auto overscroll-contain rounded-xl">
+      <div className="h-[76svh] min-h-[480px] snap-y snap-mandatory space-y-3 overflow-y-auto overscroll-y-contain rounded-2xl bg-black p-1 [scrollbar-width:none]">
       {posts.map(post => {
         const videoUrl = sb!.storage.from('08rells-media').getPublicUrl(post.media_path).data.publicUrl
         const postComments = comments.filter(x => x.post_id === post.id)
         const likeCount = likes.filter(x => x.post_id === post.id).length
         const liked = !!uid && likes.some(x => x.post_id === post.id && x.user_id === uid)
         const canDelete = isRw || post.author_id === uid
-        return <article key={post.id} className="card snap-start grid gap-0 overflow-hidden p-0">
-          <video className="mx-auto aspect-[9/16] max-h-[72svh] w-full max-w-[420px] bg-black object-contain" controls playsInline preload="metadata" src={videoUrl}>
+        return <article key={post.id} className="relative h-[74svh] min-h-[460px] snap-start snap-always overflow-hidden rounded-xl bg-black text-white">
+          <video className="absolute inset-0 h-full w-full bg-black object-contain" controls playsInline preload="none" src={videoUrl}>
             Browser Anda tidak mendukung pemutar video.
           </video>
-          <div className="grid gap-3 p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div><p className="font-semibold">{post.author_name || 'Warga Ciutara'}</p><p className="text-xs text-slate-500">{new Date(post.created_at).toLocaleString('id-ID')}</p></div>
-              {canDelete && <button type="button" className="text-sm font-semibold text-red-700" onClick={() => void deletePost(post)}>Hapus video</button>}
-            </div>
-            {post.caption && <p className="whitespace-pre-line text-sm">{post.caption}</p>}
-            <div className="flex items-center justify-between border-y py-2 text-sm text-slate-600">
-              <span>👍 {likeCount} suka</span><span>{postComments.length} komentar</span>
-            </div>
-            {approved
-              ? <button type="button" className={`btn-alt w-full ${liked ? 'border-blue-300 text-blue-700' : ''}`} onClick={() => void toggleLike(post)}>{liked ? '👍 Disukai · Batal suka' : '👍 Suka'}</button>
-              : <p className="text-xs text-slate-500">Login dan persetujuan akun diperlukan untuk memberi suka atau komentar.</p>}
-            <div className="grid gap-2">
-              <h3 className="text-sm font-semibold">Komentar</h3>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
+          <div className="absolute bottom-4 left-4 right-16 z-10 grid gap-2">
+            <p className="font-bold drop-shadow">{post.author_name || 'Warga Ciutara'}</p>
+            {post.caption && <p className="line-clamp-4 whitespace-pre-line text-sm drop-shadow">{post.caption}</p>}
+            <p className="text-xs text-white/75">{new Date(post.created_at).toLocaleDateString('id-ID')} · {likeCount} suka · {postComments.length} komentar</p>
+            {canDelete && <button type="button" className="w-fit rounded-full bg-red-600/90 px-3 py-1 text-xs font-semibold" onClick={() => void deletePost(post)}>Hapus video</button>}
+          </div>
+          <div className="absolute bottom-24 right-3 z-20 flex flex-col items-center gap-4">
+            {approved && <button type="button" aria-label="Suka video" className="rounded-full bg-black/50 px-3 py-2 text-center text-xl" onClick={() => void toggleLike(post)}>👍<span className="block text-[10px]">{likeCount}</span></button>}
+            <button type="button" aria-label="Lihat komentar" className="rounded-full bg-black/50 px-3 py-2 text-center text-xl" onClick={() => setCommentMessage(p => ({ ...p, [post.id]: p[post.id] === 'Buka komentar' ? '' : 'Buka komentar' }))}>💬<span className="block text-[10px]">{postComments.length}</span></button>
+            <button type="button" aria-label="Bagikan video" className="rounded-full bg-black/50 px-3 py-2 text-center text-xl" onClick={() => void sharePost(post)}>↗<span className="block text-[10px]">Bagikan</span></button>
+          </div>
+          {commentMessage[post.id] === 'Buka komentar' && <div className="absolute inset-x-2 bottom-2 z-30 max-h-[55%] overflow-y-auto rounded-xl bg-white p-3 text-slate-900 shadow-xl">
+            <div className="mb-2 flex items-center justify-between"><b>Komentar ({postComments.length})</b><button type="button" onClick={() => setCommentMessage(p => ({ ...p, [post.id]: '' }))}>Tutup ✕</button></div>
+            {postComments.map(comment => <div key={comment.id} className="border-b py-2 text-sm"><b>{comment.author_name}</b><p>{comment.isi}</p></div>)}
+            {approved && <form className="mt-2 grid gap-2" onSubmit={e => void sendComment(e, post)}>
+              <textarea className="inp" rows={2} maxLength={1000} value={commentText[post.id] || ''} onChange={e => setCommentText(p => ({ ...p, [post.id]: e.target.value }))} placeholder="Tulis komentar..." required />
+              <button className="btn" type="submit">Kirim komentar</button>
+            </form>}
+          </div>}
+
               {postComments.map(comment => <div key={comment.id} className="rounded-lg bg-slate-50 p-3 text-sm">
                 <div className="flex items-center justify-between gap-2"><b>{comment.author_name}</b>{isRw && <button type="button" className="text-xs text-red-700" onClick={() => void deleteComment(comment)}>Hapus</button>}</div>
                 <p className="mt-1 whitespace-pre-line">{comment.isi}</p>
